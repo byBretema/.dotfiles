@@ -64,6 +64,7 @@
       "~/omi/code"
     ]
   },
+  "model": "opus",
   "hooks": {
     "PreToolUse": [
       {

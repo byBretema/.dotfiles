@@ -1,0 +1,10 @@
+(
+    output: "all",
+    source: Path("/usr/share/wallpapers/bretema/silksong_catppuccin_mocha_1.jpg"),
+    filter_by_theme: true,
+    rotation_frequency: 300,
+    transition_duration: 500,
+    filter_method: Lanczos,
+    scaling_mode: Zoom,
+    sampling_method: Alphanumeric,
+)
