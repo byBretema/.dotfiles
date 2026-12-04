@@ -119,7 +119,18 @@
     "clangd-lsp@claude-plugins-official": true,
     "pyright-lsp@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
-    "colorizer@synced": false
+    "colorizer@synced": false,
+    "quick-peek@better-claude": true,
+    "cc-plugin-you-should-know@builtin": true,
+    "image-preview@better-claude": true
+  },
+  "extraKnownMarketplaces": {
+    "better-claude": {
+      "source": {
+        "source": "github",
+        "repo": "midudev/better-claude"
+      }
+    }
   },
   "outputStyle": "terse",
   "feedbackDrafts": "notify",
@@ -134,11 +145,22 @@
       "options": {
         "autoCharts": true
       }
+    },
+    "quick-peek@better-claude": {
+      "options": {
+        "window": true
+      }
+    },
+    "image-preview@better-claude": {
+      "options": {
+        "window": true
+      }
     }
   },
   "tui": "fullscreen",
   "timeFormat": "auto",
   "theme": "auto",
   "editorMode": "normal",
-  "remoteControlAtStartup": false
+  "remoteControlAtStartup": false,
+  "agentPushNotifEnabled": true
 }

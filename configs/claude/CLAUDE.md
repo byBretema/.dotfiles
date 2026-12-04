@@ -5,6 +5,7 @@
 ## CODE
 
 - YAGNI/DRY. No speculative features. No verbose names/boilerplate.
+- A name says what sets the thing apart from others of its kind, not what all of them share. Before settling on one, ask what it tells that its type or context doesn't already.
 - NO hallucinated structures/dependencies. Search/read BEFORE proposing/writing.
 - ONLY comments for: edge cases, invariants, quirks, or "why-not-what".
 - Do not confirm changes with `git diff`.
