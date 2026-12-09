@@ -15,6 +15,10 @@
 - Never `git add`/`git commit` unless asked, merge commits and scratch test repos included: user reviews with `git diff` and commits themselves. Leave changes unstaged; list the remaining commands.
 - Never add Claude as co-author (no `Co-Authored-By`/"Generated with" lines) in commits or PRs.
 
+## TASKS
+
+- When a task's status, goals or next step change, update the Session Board with the `update-dashboard` skill.
+
 ## SECURITY
 
 - NEVER log, print, or expose secrets, keys, tokens, passwords.

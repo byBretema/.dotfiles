@@ -111,6 +111,7 @@ configs/claude/bin                                   .claude/bin
 configs/claude/output-styles                         .claude/output-styles
 configs/claude/skills/gen-short-commit              .claude/skills/gen-short-commit
 configs/claude/skills/ticket                        .claude/skills/ticket
+configs/claude/skills/update-dashboard              .claude/skills/update-dashboard
 
 # Open Code
 configs/opencode/AGENTS.md                           .config/opencode/AGENTS.md
