@@ -18,6 +18,7 @@
 ## TASKS
 
 - When a task's status, goals or next step change, update the Session Board with the `update-dashboard` skill.
+- Do bookkeeping (Session Board, plans, memory, commit-message drafts, scratchpad helpers) silently: do not mention it in replies unless asked, or unless it failed.
 
 ## SECURITY
 

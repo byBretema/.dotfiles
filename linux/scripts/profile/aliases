@@ -37,6 +37,8 @@ alias clbot='pushd "$(mktemp -d -t clbot-XXXXXX)" && claude'
 # --- Langs ---
 
 alias py="python"
+# New px project in the cwd from the latest release: px-init [<name>] [-f] [-t 0.2.0] [--repo <url>] (-h)
+alias px-init='curl -fsSL https://github.com/byBretema/px/releases/latest/download/new.sh | sh -s --'
 
 # --- List ---
 
