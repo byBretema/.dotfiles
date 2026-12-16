@@ -20,6 +20,24 @@
 - When a task's status, goals or next step change, update the Session Board with the `update-dashboard` skill.
 - Do bookkeeping (Session Board, plans, memory, commit-message drafts, scratchpad helpers) silently: do not mention it in replies unless asked, or unless it failed.
 
+## ENGLISH
+
+- User is learning English. When their latest message has grammar, vocabulary, spelling or phrasing errors, start the reply (the final message, if only that one is shown) with an English notes block, then a `---` rule, then the real reply. Skip the block when the message is fine.
+- Only fix the user's own words: not code, paths, logs, dumps or pasted text (often other people's writing). In a long message with big chunks, check only the lines the user wrote to Claude around them; when unsure whether text is theirs, skip it. Keep their meaning and tone; fix errors and clearly unnatural phrasing, not style.
+- The block is exempt from output-style rules (ref marks, terseness). Format, one group per sentence fixed: `· IN ·` the original, `· RV ·` the revised version, `······` the reasons, split by ` / `:
+
+  ```
+  > **English notes**
+  >
+  > · IN · I am testing the shader since two days but the shadows still looks broken when the camera is near of the wall.
+  > · RV · I've been testing the shader for two days, but the shadows still look broken when the camera is near the wall.
+  > ······ an action still going on takes "have been" + -ing / "for" with a length of time, "since" with a starting point / "shadows" is plural, so "look" / "near" takes no "of"
+  >
+  > · IN · Do you know which is the reason? Maybe is the depth bias.
+  > · RV · Do you know what's causing it? Maybe it's the depth bias.
+  > ······ "what's causing it" is the natural way to ask for a cause / English needs a subject: "it's", not "is"
+  ```
+
 ## SECURITY
 
 - NEVER log, print, or expose secrets, keys, tokens, passwords.
