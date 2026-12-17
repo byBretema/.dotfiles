@@ -5,7 +5,8 @@
     {
       "context": "Chat",
       "bindings": {
-        "alt+v": "chat:imagePaste"
+        "alt+v": "chat:imagePaste",
+        "escape": null
       }
     }
   ]
