@@ -17,6 +17,7 @@ suffix=""
 # Longest-prefix alias map: path:display, specific before generic
 ALIASES=(
     "$HOME/me:me"
+    "$HOME/obsidian:notes"
     "$HOME/poet:poet"
     "$HOME/.dotfiles:dots"
     "$HOME/omi/code/deploy_studio_engine:omi_deploy"
@@ -31,7 +32,8 @@ for pair in "${ALIASES[@]}"; do
     # tmux status parses #[...] from #() output → italicize alias token only
     it_a="#[italics]$a#[noitalics]"
     if [[ "$IN_DIR" == "$p" ]]; then
-        show="$it_a"; break
+        show="$it_a"
+        break
     fi
     if [[ "$IN_DIR" == "$p"/* ]]; then
         rest="${IN_DIR#"$p"/}"
@@ -49,9 +51,9 @@ done
 
 if [[ -z "$show" ]]; then
     case "$IN_DIR" in
-        "$HOME") show="~" ;;
-        "$HOME"/*) show="~${IN_DIR#"$HOME"}" ;;
-        *) show="$IN_DIR" ;;
+    "$HOME") show="~" ;;
+    "$HOME"/*) show="~${IN_DIR#"$HOME"}" ;;
+    *) show="$IN_DIR" ;;
     esac
 fi
 

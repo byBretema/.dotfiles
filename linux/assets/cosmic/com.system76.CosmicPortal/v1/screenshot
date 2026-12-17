@@ -1,0 +1,10 @@
+(
+    save_location: Pictures,
+    choice: Rectangle,
+    last_rectangle: Some((
+        left: 637,
+        top: 82,
+        right: 2432,
+        bottom: 1203,
+    )),
+)
