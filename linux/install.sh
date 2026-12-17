@@ -182,6 +182,14 @@ TABLE
         log_warn "atuin not installed yet (run -i) — config linked, import skipped"
     fi
 
+    log_info "Claude Code MCP"
+    #... user-scope MCP lives in ~/.claude.json (machine state), so it's registered, not linked
+    if is_cmd "claude" && is_cmd "obscura"; then
+        claude mcp get obscura &>/dev/null || claude mcp add -s user obscura -- obscura mcp
+    else
+        log_warn "claude or obscura not installed yet (run -i) — MCP registration skipped"
+    fi
+
     # --- Environment ---
     log_header "Copying - System env"
     sys_copy "$DOT_LINUX_ASSETS/etc/environment" "/etc/environment"
