@@ -9,16 +9,20 @@
 - NO hallucinated structures/dependencies. Search/read BEFORE proposing/writing.
 - ONLY comments for: edge cases, invariants, quirks, or "why-not-what".
 - Do not confirm changes with `git diff`.
-- NEVER clean up scratch/test files under `/tmp` (or scratchpad). Leave them; OS purges them.
-- Delete with `~/.claude/bin/trash <paths>`, not `rm`, when it exists.
+- NEVER clean up scratch/test files under `/tmp` (or scratchpad) unless asked or `/tmp` is nearly full. Leave them; OS purges them.
+- Delete with `~/.claude/bin/trash <paths>`, not `rm`, when it exists; it deletes `/tmp` paths outright.
 - Before stating commit status or offering to commit, run `git status`/`git log -1`; the session-start git snapshot goes stale.
 - Never `git add`/`git commit` unless asked, merge commits and scratch test repos included: user reviews with `git diff` and commits themselves. Leave changes unstaged; list the remaining commands.
+- Never `git push` or `git rebase` unless asked; never force-push.
+- Never install or add packages (`uv pip`/`uv add`/`uv tool`, `pip`, `poetry`, `npm i`, `cargo install`) without asking; `uv run` is fine.
 - Never add Claude as co-author (no `Co-Authored-By`/"Generated with" lines) in commits or PRs.
 
 ## TASKS
 
 - When a task's status, goals or next step change, update the Session Board with the `update-dashboard` skill.
 - Do bookkeeping (Session Board, plans, memory, commit-message drafts, scratchpad helpers) silently: do not mention it in replies unless asked, or unless it failed.
+- When a new request is unrelated to this session's earlier work, do not start it. Reply with `> **⚠ NEW TASK — CLEAR THE CONTEXT FIRST? (/clear)**`, then a fenced block holding a self-contained prompt to paste after `/clear` (goal, key paths, decisions or constraints already known). Go ahead in this session only if the user says so.
+- Subagent model: pass `model: haiku` for pure lookups (find files or symbols, fetch and summarize one page), `sonnet` for multi-file research, mechanical edits and summaries; leave it unset (inherit) for review, planning, debugging and design.
 
 ## ENGLISH
 
@@ -41,6 +45,7 @@
 ## SECURITY
 
 - NEVER log, print, or expose secrets, keys, tokens, passwords.
+- `.env` files: load them only (`source`, `.`, `--env-file`); never read them or print what they set (`env`, `printenv`, `echo $VAR`).
 - NEVER commit secrets to files or version control.
 - NEVER hardcode credentials in code, configs, or documentation.
 - On suspected leak: Say `> potential-sec-leak` and stop. Do not continue partial work.

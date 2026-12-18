@@ -11,7 +11,7 @@ del='[[:space:]]*((/usr)?/bin/)?(rm|unlink|shred)([[:space:]]|$)'
 
 if printf '%s\n' "$cmd" | grep -qE "${pos}${del}" ||
     printf '%s\n' "$cmd" | grep -qE 'find[[:space:]].*-delete'; then
-    echo 'rm blocked: use `~/.claude/bin/trash <paths>` instead' >&2
+    echo 'rm blocked: use `~/.claude/bin/trash <paths>` instead (it deletes /tmp paths outright)' >&2
     exit 2
 fi
 exit 0
