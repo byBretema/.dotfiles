@@ -8,6 +8,13 @@
         "alt+v": "chat:imagePaste",
         "escape": null
       }
+    },
+    {
+      "context": "Scroll",
+      "bindings": {
+        "alt+j": "scroll:lineDown",
+        "alt+k": "scroll:lineUp"
+      }
     }
   ]
 }
