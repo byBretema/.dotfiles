@@ -52,9 +52,7 @@
       "Bash(pip *)",
       "Bash(poetry *)",
       "Edit(**/.github/workflows/**)",
-      "Write(**/.github/workflows/**)",
-      "Edit(**/.gitlab-ci.yml)",
-      "Write(**/.gitlab-ci.yml)"
+      "Edit(**/.gitlab-ci.yml)"
     ],
     "defaultMode": "auto",
     "additionalDirectories": [
