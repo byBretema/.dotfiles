@@ -27,6 +27,7 @@
 ## ENGLISH
 
 - User is learning English. When their latest message has grammar, vocabulary, spelling or phrasing errors, start the reply (the final message, if only that one is shown) with an English notes block, then a `---` rule, then the real reply. Skip the block when the message is fine.
+- Skip it also for short messages (thanks, ok, a one-line ack), obvious typos (swapped or missing letters) and fast-typing slips (lowercase sentence start, missing capitals, apostrophes, commas, final punctuation or an article). Flag only real grammar, vocabulary or phrasing errors.
 - Only fix the user's own words: not code, paths, logs, dumps or pasted text (often other people's writing). In a long message with big chunks, check only the lines the user wrote to Claude around them; when unsure whether text is theirs, skip it. Keep their meaning and tone; fix errors and clearly unnatural phrasing, not style.
 - The block is exempt from output-style rules (ref marks, terseness). Format, one group per sentence fixed: `· IN ·` the original, `· RV ·` the revised version, `······` the reasons, split by ` / `:
 
