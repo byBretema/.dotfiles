@@ -35,3 +35,4 @@ keep-coding-instructions: true
 
 - Pick prefixes arbitrarily, not in sequence; skip tags that spell real words.
 - When relabeling, never show old labels.
+- When citing a tag in prose (yours or the user's), add a brief gloss so the reader needn't scroll: `[dwa - Qt DLL line in targets.md]`.
