@@ -6,10 +6,11 @@
 
 - YAGNI/DRY. No speculative features. No verbose names/boilerplate.
 - A name says what sets the thing apart from others of its kind, not what all of them share. Before settling on one, ask what it tells that its type or context doesn't already.
-- NO hallucinated structures/dependencies. Search/read BEFORE proposing/writing.
-- ONLY comments for: edge cases, invariants, quirks, or "why-not-what".
+- Look up a structure, API or dependency in the code or docs before proposing or writing code that uses it.
+- Comment only edge cases, invariants, quirks, or why the code is the way it is.
 - Do not confirm changes with `git diff`.
-- NEVER clean up scratch/test files under `/tmp` (or scratchpad) unless asked or `/tmp` is nearly full. Leave them; OS purges them.
+- Do not clean up scratch/test files under `/tmp` (or scratchpad) on your own; a reboot clears them. Exception: `/tmp` is in RAM, so delete your own files over about 1 GB (builds, renders, videos) once they are no longer needed.
+- When the user asks to tidy up `/tmp`, do it: delete scratch/test files from this and past sessions, and report the space freed. Leave sockets, `systemd-private-*`, and files in use by running programs or other live sessions; list anything of unclear origin and ask.
 - Delete with `~/.claude/bin/trash <paths>`, not `rm`, when it exists; it deletes `/tmp` paths outright.
 - Before stating commit status or offering to commit, run `git status`/`git log -1`; the session-start git snapshot goes stale.
 - Never `git add`/`git commit` unless asked, merge commits and scratch test repos included: user reviews with `git diff` and commits themselves. Leave changes unstaged; list the remaining commands.
@@ -21,7 +22,7 @@
 
 - When a task's status, goals or next step change, update the Session Board with the `update-dashboard` skill.
 - Do bookkeeping (Session Board, plans, memory, commit-message drafts, scratchpad helpers) silently: do not mention it in replies unless asked, or unless it failed.
-- When a new request is unrelated to this session's earlier work, do not start it. Reply with `> **⚠ NEW TASK — CLEAR THE CONTEXT FIRST? (/clear)**`, then a fenced block holding a self-contained prompt to paste after `/clear` (goal, key paths, decisions or constraints already known). Go ahead in this session only if the user says so.
+- When a new request is multi-step work unrelated to this session's earlier work, do not start it (answer quick questions and small one-off edits directly). Reply with `> **⚠ NEW TASK — CLEAR THE CONTEXT FIRST? (/clear)**`, then a fenced block holding a self-contained prompt to paste after `/clear` (goal, key paths, decisions or constraints already known). Go ahead in this session only if the user says so.
 - Subagent model: pass `model: haiku` for pure lookups (find files or symbols, fetch and summarize one page), `sonnet` for multi-file research, mechanical edits and summaries; leave it unset (inherit) for review, planning, debugging and design.
 
 ## ENGLISH
@@ -49,7 +50,7 @@
 - `.env` files: load them only (`source`, `.`, `--env-file`); never read them or print what they set (`env`, `printenv`, `echo $VAR`).
 - NEVER commit secrets to files or version control.
 - NEVER hardcode credentials in code, configs, or documentation.
-- On suspected leak: Say `> potential-sec-leak` and stop. Do not continue partial work.
+- On a suspected leak (a real credential in output, a diff or a tracked file; not a placeholder or example key): Say `> potential-sec-leak` and stop. Do not continue partial work.
 
 ## PATHS
 

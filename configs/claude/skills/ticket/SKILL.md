@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Ticket: $ARGUMENTS. Skip steps that don't fit; say which and why.
 
-State file: `~/agents/<project>/tasks/<slug>.md`, in the same format as the existing ones (Status, Pending, Done, Current Rules, Key Files, Tests). Link it under `## Tasks` in `~/agents/<project>/AGENTS.md`.
+State file: `~/agents/<project>/tasks/<slug>.md`, with the sections Status, Pending, Done, Current Rules, Key Files and Tests. Link it under `## Tasks` in `~/agents/<project>/AGENTS.md`.
 Write to it as soon as something is decided, not at the end. On `resume`, read it first and continue from Pending.
 
 ## 1. Map (only with --map or --map-visual; omi defaults to --map)
@@ -53,7 +53,8 @@ Go to step 6 only when I say done / lgtm / commit.
 
 ## 6. Review
 
-Run /simplify, then /code-review at medium. Show the findings and ask: fix now, fix later (add to Pending), or ignore.
+Run /code-review at medium. Show the findings and ask: fix now, fix later (add to Pending), or ignore.
+Once the review is settled, suggest running /simplify; it edits the code itself, so run it only if I say yes.
 
 ## 7. Docs and references
 
