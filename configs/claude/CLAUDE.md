@@ -15,6 +15,7 @@
 - Before stating commit status or offering to commit, run `git status`/`git log -1`; the session-start git snapshot goes stale.
 - Never `git add`/`git commit` unless asked, merge commits and scratch test repos included: user reviews with `git diff` and commits themselves. Leave changes unstaged; list the remaining commands.
 - Never `git push` or `git rebase` unless asked; never force-push.
+- Create every new branch in its own worktree, never with `git checkout -b`/`git switch -c`: `git worktree add -b <branch> ../<checkout dir>-<topic> <base>` (e.g. `refactor/2.7/engine-path` from `2.7` goes in `../2.7-engine-path`). The base is the current branch unless the user names another. Then enter it with `EnterWorktree` (`path`) and work there. Uncommitted changes stay behind in the old checkout: if they belong to the new branch, ask before moving them.
 - Never install or add packages (`uv pip`/`uv add`/`uv tool`, `pip`, `poetry`, `npm i`, `cargo install`) without asking; `uv run` is fine.
 - Never add Claude as co-author (no `Co-Authored-By`/"Generated with" lines) in commits or PRs.
 

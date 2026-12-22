@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# usage: git_worktree_add [BRANCH] [BASE]
+#   BRANCH  existing, remote or new branch; picker when omitted
+#   BASE    start point of a new branch (default: current HEAD)
 
 # per-user runtime dir only: a fixed /tmp name could be pre-created by another user
 target_file="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR not set}/git_worktree_add_target"
@@ -24,6 +27,27 @@ get_branches() {
     sort -u
 }
 
+# flat sibling name, type prefix dropped: gws finds worktrees by basename
+#   refactor/2.7/engine-path -> 2.7-engine-path   (versioned: stands on its own)
+#   fix/login                -> <checkout>-login
+worktree_name() {
+  local topic="${1#*/}"
+  topic="${topic//\//-}"
+  if [[ "$topic" =~ ^v?[0-9]+\.[0-9] ]]; then
+    echo "$topic"
+  else
+    echo "$(basename "$repo_root")-$topic"
+  fi
+}
+
+move_changes() {
+  [[ -n "$(git status --porcelain)" ]] || return 0
+  gum confirm --default=false "Move uncommitted changes to the new worktree?" || return 0
+  git stash push --include-untracked --message "gwa: $selection" || return 1
+  git -C "$target" stash pop --index ||
+    log_warn "changes did not apply cleanly, they are still in 'git stash list'"
+}
+
 git worktree prune
 
 selection="$1"
@@ -41,7 +65,9 @@ if [[ -z "$selection" ]]; then
   }
 fi
 
-target="$parent_dir/$selection"
+base="${2:-HEAD}"
+target="$parent_dir/$(worktree_name "$selection")"
+[[ -e "$target" ]] && error_exit "already exists: $target"
 
 if git rev-parse --verify --quiet "refs/heads/$selection" >/dev/null 2>&1; then
   gum style "existing branch: $selection"
@@ -50,8 +76,8 @@ elif git rev-parse --verify --quiet "refs/remotes/origin/$selection" >/dev/null 
   gum style "remote branch: $selection"
   git worktree add --track -b "$selection" "$target" "origin/$selection"
 else
-  gum style "new branch: $selection"
-  git worktree add -b "$selection" "$target"
+  gum style "new branch: $selection (from $base)"
+  git worktree add --no-track -b "$selection" "$target" "$base" && move_changes
 fi
 
 [[ -d "$target" ]] && echo "$target" > "$target_file"
