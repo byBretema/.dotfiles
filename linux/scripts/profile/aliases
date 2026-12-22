@@ -128,6 +128,8 @@ alias gw='git worktree'
 alias gwl='git worktree list'
 alias gwp='git worktree prune'
 alias gwr='git worktree remove'
+# GitHub (gh prefix)
+alias gha='gh run list --limit 3' # latest Actions runs, to watch one: ghw
 
 # --- External agents ---
 

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Watch the latest Actions run of the repo (first one in gha), notify when it ends
+source "${0%/*}/.bash_common"
+guard__is_git
+required_cmd "gh"
+
+id=$(gh run list --limit 1 --json databaseId --jq '.[0].databaseId') || exit 1
+[[ -n "${id}" ]] || error_exit "No runs in this repo"
+
+trap 'exit 130' INT # Ctrl+C: no notification
+gh run watch "${id}" --interval 10 --exit-status
+code=$?
+
+# Ask for the result: a non-zero exit can also be a network error
+result=$(gh run view "${id}" --json conclusion,displayTitle,headBranch --jq '"\(.conclusion)\n\(.displayTitle) · \(.headBranch)"')
+conclusion=${result%%$'\n'*}
+urgency=normal
+[[ "${conclusion}" == "success" ]] || urgency=critical
+notify-send -a ghw -u "${urgency}" "CI: ${conclusion:-unknown}" "${result#*$'\n'}"
+exit "${code}"
