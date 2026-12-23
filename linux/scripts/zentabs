@@ -99,19 +99,16 @@ def main():
     ap.add_argument("-c", "--config", type=Path, default=RULES)
     ap.add_argument("-n", "--dry-run", action="store_true")
     ap.add_argument("--restart", action="store_true", help="restart a running Zen with remote control")
-    ap.add_argument("--keep", action="store_true", help="leave Zen in remote-control mode afterwards")
     a = ap.parse_args()
 
     rules = tomllib.loads(a.config.read_text())
 
-    launched = False
     if not port_open():
         if zen_pids():
             if not a.restart:
                 sys.exit("zentabs: Zen is running without remote control; rerun with --restart")
             stop_zen()
         start_zen(remote=True)
-        launched = True
 
     from marionette_driver.marionette import Marionette
     m = Marionette(host="127.0.0.1", port=PORT)
@@ -126,9 +123,8 @@ def main():
     for space in r["missing"]:
         print(f"zentabs: no space named {space!r}", file=sys.stderr)
 
-    if not launched or a.keep:
-        m.delete_session()
-        return
+    # Always end in normal mode: Marionette is an unauthenticated full-control port on
+    # localhost, so leaving it open lets any local process read sessions and cookies.
     # In-app quit flushes the session store, unlike a signal.
     try:
         m.execute_script("Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit)")

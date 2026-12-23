@@ -1,10 +1,12 @@
 import type { Register, RenderChildren } from 'claude-code'
 
-// `**`[ks]`**` or `**`[ksj]`**`, optionally after a header or bullet marker; see output-styles/terse.md.
+// `**`[ks]`**` or `**`[ksj]`**`, optionally after a header or bullet marker; see output-styles/bretema-voice.md.
 const TAG = /^(#{1,6}\s+|[-*]\s+)?\*\*`\[([a-z]{2,3})\]`\*\*\s?(.*)$/
 const FENCE = /^\s*(```|~~~)/
 // Tables and quotes only render as whole blocks, so they keep Markdown even with code inside.
 const BLOCK = /^\s*(\||>)/
+// Not indented: a quote inside a list item stays with its item.
+const QUOTE = /^>/
 const LEAD = /^(\s*)(#{1,6}\s+|[-*+]\s+|\d+[.)]\s+)?(.*)$/
 // Code first, so a link written inside code stays code.
 const SPAN = /(`+)(.+?)\1|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g
@@ -16,9 +18,12 @@ const ITEM_COLOR = 'magentaBright'
 const CODE_COLOR = 'yellow'
 const LINK_COLOR = 'blueBright'
 const FENCE_COLOR = 'greenBright'
+// Not dimColor: that is the theme's `inactive`, which also draws the turn duration and other UI hints.
+const QUOTE_COLOR = '#9399b2'
 
 type Row =
   | { kind: 'md'; text: string }
+  | { kind: 'quote'; text: string }
   | { kind: 'fence'; text: string }
   | { kind: 'tag'; lead: string; tag: string; text: string }
 
@@ -41,7 +46,9 @@ const parse = (src: string): Row[] => {
       rows.push({ kind: 'tag', lead: m[1] ?? '', tag: m[2]!, text: m[3]! })
     } else if (line.trim() === '') {
       rows.push({ kind: 'md', text: '' })
-    } else if (last && (last.kind === 'tag' || (last.kind === 'md' && last.text !== ''))) {
+    } else if (QUOTE.test(line) && last?.kind !== 'quote') {
+      rows.push({ kind: 'quote', text: line })
+    } else if (last && (last.kind === 'tag' || last.kind === 'quote' || (last.kind === 'md' && last.text !== ''))) {
       // Continuation: wrapped paragraph lines stay with the row above.
       last.text += '\n' + line
     } else {
@@ -59,7 +66,7 @@ const hasInline = (text: string) => INLINE.test(text) && !text.split('\n').some(
 export const register: Register = on => {
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
     const src = e.props.text
-    if (!src.includes('`') && !src.includes('](')) return next(e)
+    if (!src.includes('`') && !src.includes('](') && !/^>/m.test(src)) return next(e)
 
     const rows = parse(src)
     if (!rows.some(r => r.kind !== 'md' || hasInline(r.text))) return next(e)
@@ -110,10 +117,25 @@ export const register: Register = on => {
         <Markdown text={bold ? `**${text}**` : text} />
       )
 
+    // Markdown takes no color, so the quote is drawn by hand.
+    const quote = (text: string) => (
+      <Box flexDirection="column">
+        {text.split('\n').map(l => (
+          <Box flexDirection="row">
+            <Text color={QUOTE_COLOR}>▎ </Text>
+            <Box flexGrow={1} flexShrink={1}>
+              <Text color={QUOTE_COLOR}>{parts(l.replace(/^>\s?/, ''))}</Text>
+            </Box>
+          </Box>
+        ))}
+      </Box>
+    )
+
     return (
       <Box flexDirection="column" gap={1}>
         {rows.map(r => {
           if (r.kind === 'md') return content(r.text)
+          if (r.kind === 'quote') return quote(r.text)
           if (r.kind === 'fence') return <Text color={FENCE_COLOR}>{r.text}</Text>
           const isHeader = r.lead.startsWith('#')
           const isBullet = !isHeader && r.lead !== ''

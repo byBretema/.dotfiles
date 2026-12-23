@@ -3,8 +3,11 @@
 script_path=$(cd -- "$(dirname -- "${BASH_SOURCE[-1]}")" &> /dev/null && pwd)
 script_name=$(basename "${BASH_SOURCE[-1]}")
 
-real_script_path=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
-source "${real_script_path}/profile/exports"
+# Launched from a shell, exports is already loaded; launchers (COSMIC, tmux run-shell) may not have it
+if [[ -z "${DOTFILES_SCRIPTS:-}" ]]; then
+  real_script_path=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
+  source "${real_script_path}/profile/exports"
+fi
 
 ################################################################################
 ### Log

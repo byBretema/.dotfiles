@@ -9,27 +9,7 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
     $ProgressPreference = "SilentlyContinue"
 }
 
-function path_to_unix([string]$path) {
-    return "$path".Replace("\", "/")
-}
-
-function unzip($path) {
-    $folder = "${path}_unzip"
-    Write-Host ">> Unzip : $folder"
-    Remove-Item -Recurse $folder -Force 2>$null
-    $null = Start-Process -FilePath "${env:ProgramFiles}\7-Zip\7zG.exe" -ArgumentList "x `"$path`" -o`"$folder`" -aou" -PassThru -Wait
-    Start-Process $folder
-}
-
-function download_to_temp([string]$url, [string]$name = "") {
-    if ($name.Length -lt 1) {
-        $name = $url.Split("/")[-1]
-    }
-    Write-Host ">> Downloading : $name"
-    $tmp_file = "${env:TEMP}\$name"
-    Invoke-WebRequest -UserAgent "Wget" -URI $url -OutFile $tmp_file;
-    return $tmp_file
-}
+. "$script_root\helpers.ps1"
 
 function install_winget([string]$package, [string]$name = "") {
     if ($name.Length -gt 0) {
@@ -37,11 +17,6 @@ function install_winget([string]$package, [string]$name = "") {
     }
     Write-Host ">> Installing/Updating : $package$name"
     winget install --disable-interactivity --accept-package-agreements --accept-source-agreements -e --id "$package" 1>$null
-}
-
-function install_module([string]$pkg) {
-    Write-Host ">> Installing : $pkg"
-    $null = Install-Module $pkg -Confirm:$False -Force -AllowClobber
 }
 
 function install_capabilities([string]$name, [string]$filters_by_comma = "") {
@@ -72,12 +47,6 @@ function modify_reg_prop([string]$Path, [string]$Name, $Value, [string]$Type = "
     $null = Set-ItemProperty -Path $Path -Name $Name -Type $Type -Value $Value -Force
 }
 
-function lns([string]$from, [string]$to) {
-    $to = path_to_unix $to
-    Write-Host ">> Linking : $from to $to"
-    $null = New-Item -Path "$to" -ItemType SymbolicLink -Value "$from" -Force
-}
-
 function process_winget_list([string]$list_file) {
     Get-Content $list_file | ForEach-Object {
         $line = $_.Trim()
@@ -88,18 +57,23 @@ function process_winget_list([string]$list_file) {
     }
 }
 
-function install_font([string]$url, [string]$font_name) {
-    $zip = download_to_temp $url "${font_name}.zip"
+function install_font([string]$url, [string]$font_name, [string]$expectedHash) {
+    $zip = download_to_temp $url "${font_name}.zip" $expectedHash
     $extract_path = "${env:TEMP}\${font_name}_fonts"
     Write-Host ">> Installing font : $font_name"
-    Remove-Item -Recurse $extract_path -Force 2>$null
-    $null = Start-Process -FilePath "${env:ProgramFiles}\7-Zip\7zG.exe" -ArgumentList "x `"$zip`" -o`"$extract_path`" -aou" -PassThru -Wait
-    $font_dest = "$env:SYSTEMROOT\Fonts"
+    unzip $zip $extract_path -NoOpen
+    # Per-user install (Windows 10 1809+): a copy into %WINDIR%\Fonts alone isn't registered
+    $font_dest = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"
+    $font_reg = "HKCU:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"
+    New-Item -ItemType Directory -Force $font_dest | Out-Null
+    if (-not (Test-Path $font_reg)) { New-Item -Force $font_reg | Out-Null }
     Get-ChildItem -Path $extract_path -Recurse -Include "*.ttf", "*.otf" | ForEach-Object {
         $dest = Join-Path $font_dest $_.Name
         if (-not (Test-Path $dest)) {
-            Copy-Item $_.FullName $font_dest
+            Copy-Item $_.FullName $dest
         }
+        $kind = if ($_.Extension -eq ".otf") { "OpenType" } else { "TrueType" }
+        Set-ItemProperty -Path $font_reg -Name "$($_.BaseName) ($kind)" -Value $dest
     }
     Write-Host ">> Font installed : $font_name"
 }
@@ -148,7 +122,7 @@ $null = New-Item -path "HKCR:/Applications/7zG.exe/shell/open/command" -value "`
 
 print_title "Fonts"
 
-install_font "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.3.0/VictorMono.zip" "VictorMono"
+install_font "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.3.0/VictorMono.zip" "VictorMono" "45e5a9ae1f822bc473f69189f196e73ed7243ff1a9505c7ce0ce4067f96985d0"
 
 ## OpenSSH
 # if ($(Get-Service -Name ssh-agent).Name -lt 1) {
@@ -156,16 +130,6 @@ install_font "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.3.0/V
 #     Write-Host ">> Installing : OpenSSH"
 #     Start-Process msiexec.exe -Wait -ArgumentList "/i $openssh_msi /passive"
 # }
-
-
-### POWERSHELL MODULES
-###############################################################################
-
-print_title "Pwsh Modules"
-
-Import-Module PowerShellGet  1>$null 2>$null
-install_module z
-install_module posh-git
 
 
 ### REGISTRY
@@ -236,10 +200,11 @@ if ($null -ne (Get-CimInstance -Class win32_battery)) {
 
 print_title "Windows Defender Exclusions"
 
-# Folders
+# Folders: build outputs and toolchains only; sources (cloned repos, downloads) stay scanned
 Write-Host ">> Adding: Folders"
 $folders_to_not_scan = @(
-    "${home}\dev",
+    "${home}\dev\*\build",
+    "${home}\dev\*\out",
     "${env:SystemDrive}\Qt"
 )
 
@@ -250,9 +215,8 @@ Write-Host ">> Adding: Processes"
 $process_to_not_scan = @(
     # Qt
     "qtcreator_processlauncher.exe",
-    "qtcreator.exe",
     "clangd.exe",
-    # VS (shells, git, Code and msbuild stay scanned: they run arbitrary code)
+    # VS (IDEs, shells, git and msbuild stay scanned: they run arbitrary code or load extensions)
     "vshost-clr2.exe",
     "VSInitializer.exe",
     "VSIXInstaller.exe",
@@ -264,7 +228,6 @@ $process_to_not_scan = @(
     "XDesProc.exe",
     "Blend.exe",
     "DDConfigCA.exe",
-    "devenv.exe",
     "FeedbackCollector.exe",
     "Microsoft.VisualStudio.Web.Host.exe",
     "mspdbsrv.exe",
@@ -320,62 +283,43 @@ $configs = "$script_root\..\configs"
 lns "$configs\.gitconfig" "${home}\.gitconfig"
 lns "$configs\.gitignore" "${home}\.gitignore"
 
-# VSCode Config + Extensions
-$vscode_config_path = path_to_unix "${env:APPDATA}\Code\User"
-lns "$configs\vscode\settings.json"    "${vscode_config_path}\settings.json"
-lns "$configs\vscode\keybindings.json" "${vscode_config_path}\keybindings.json"
+# Starship Prompt: profile.ps1 points STARSHIP_CONFIG at the repo; custom.git_info_win runs this copy
+lns "$script_root\..\linux\scripts\git_info" "${home}\.config\starship\git_info"
 
-# Starship Prompt
-$starship_dir = "${home}\.config\starship"
-$null = New-Item -ItemType Directory -Path $starship_dir -Force
-lns "$configs\starship.toml" "$starship_dir\starship.toml"
-lns "$script_root\..\linux\scripts\git_info" "$starship_dir\git_info"
+# Alacritty
+lns "$configs\alacritty.toml" "${env:APPDATA}\alacritty\alacritty.toml"
 
-# Alacritty (if installed)
-$alacritty_dir = "${env:APPDATA}\alacritty"
-$null = New-Item -ItemType Directory -Path $alacritty_dir -Force
-lns "$configs\alacritty.toml" "$alacritty_dir\alacritty.toml"
-
-# Helix (if installed)
+# Helix
 $helix_dir = "${env:APPDATA}\helix"
-$null = New-Item -ItemType Directory -Path $helix_dir -Force
 lns "$configs\helix\config.toml"     "$helix_dir\config.toml"
 lns "$configs\helix\languages.toml"  "$helix_dir\languages.toml"
-$helix_themes = "$helix_dir\themes"
-$null = New-Item -ItemType Directory -Path $helix_themes -Force
+lns "$configs\helix\theme.toml"      "$helix_dir\themes\bretema.toml"
 foreach ($theme in (Get-ChildItem "$configs\helix\themes\*.toml")) {
-    lns $theme.FullName "$helix_themes\$($theme.Name)"
+    lns $theme.FullName "$helix_dir\themes\$($theme.Name)"
 }
 
-# Flameshot (if installed)
-$flameshot_dir = "${home}\.config\flameshot"
-$null = New-Item -ItemType Directory -Path $flameshot_dir -Force
-lns "$configs\flameshot.ini" "$flameshot_dir\flameshot.ini"
+# Flameshot
+lns "$configs\flameshot.ini" "${home}\.config\flameshot\flameshot.ini"
 
-# Yazi (if installed); on Windows it reads %AppData%\yazi\config\
+# Yazi; on Windows it reads %AppData%\yazi\config\
 $yazi_dir = "${env:APPDATA}\yazi\config"
-$null = New-Item -ItemType Directory -Path $yazi_dir -Force
+lns "$configs\yazi\yazi.toml"          "$yazi_dir\yazi.toml"
+lns "$configs\yazi\keymap.toml"        "$yazi_dir\keymap.toml"
 lns "$configs\yazi\themes\theme.toml" "$yazi_dir\theme.toml"
 
-# Qt Creator Themes (if installed)
-$qtc_styles = "${home}\.config\QtProject\qtcreator\styles"
-$null = New-Item -ItemType Directory -Path $qtc_styles -Force
+# Qt Creator (installed with the Qt online installer, not winget); same names as on Linux
+$qtc_dir = "${home}\.config\QtProject\qtcreator"
 foreach ($xml in (Get-ChildItem "$configs\qtcreator\themes\*.xml")) {
-    lns $xml.FullName "$qtc_styles\$($xml.Name)"
+    lns $xml.FullName "$qtc_dir\styles\$($xml.BaseName)_t.xml"
 }
 
 # Clang Format
 lns "$configs\.clang-format" "${home}\.clang-format"
 
-# WorkTrunk
-$worktrunk_dir = "${home}\.config\worktrunk"
-$null = New-Item -ItemType Directory -Path $worktrunk_dir -Force
-lns "$configs\worktrunk.toml" "$worktrunk_dir\config.toml"
-
 # Claude Code
 $claude_dir = "${home}\.claude"
-$null = New-Item -ItemType Directory -Path $claude_dir -Force
 lns "$configs\claude\CLAUDE.md"        "$claude_dir\CLAUDE.md"
+lns "$configs\agent-rules.md"          "$claude_dir\AGENTS.md"
 lns "$configs\claude\settings.json"    "$claude_dir\settings.json"
 lns "$configs\claude\keybindings.json" "$claude_dir\keybindings.json"
 $claude_bin = Get-Item "$claude_dir\bin" -Force -ErrorAction SilentlyContinue
@@ -384,19 +328,21 @@ if ($claude_bin -and -not $claude_bin.LinkType) {
 }
 lns "$configs\claude\bin"              "$claude_dir\bin"
 lns "$configs\claude\output-styles"    "$claude_dir\output-styles"
-$null = New-Item -ItemType Directory -Path "$claude_dir\skills" -Force
-lns "$configs\claude\skills\gen-short-commit" "$claude_dir\skills\gen-short-commit"
+# One link per skill: ~/.claude/skills also holds account-synced skills
+foreach ($skill in "gen-short-commit", "ticket", "update-dashboard", "vault") {
+    lns "$configs\claude\skills\$skill" "$claude_dir\skills\$skill"
+}
 
 # Powershell Profile on Powershell 7.x
 $documents = ([Environment]::GetFolderPath("MyDocuments"))
 lns "$script_root\profile.ps1" "$documents\PowerShell\Microsoft.PowerShell_profile.ps1"
 
 # Windows Terminal Config
-$local_appdata_pkgs = path_to_unix "${env:LOCALAPPDATA}\Packages"
+$local_appdata_pkgs = "${env:LOCALAPPDATA}\Packages"
 $terminal_partial_path = "*Microsoft.WindowsTerminal*"
 $terminals = (Get-ChildItem $local_appdata_pkgs -Name $terminal_partial_path)
 foreach ($terminal in $terminals) {
-    $terminal = path_to_unix "$local_appdata_pkgs\$terminal"
+    $terminal = "$local_appdata_pkgs\$terminal"
     $settings_path = "$terminal\LocalState\settings.json"
     lns "$script_root\terminal\settings.json" $settings_path
 }

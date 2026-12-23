@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: git_repo_info [DIR]
+# Usage: git_info [DIR]
 # Prints "(repo::branch)", "(repo)", "(branch)", "()" or "" (not a git repo)
 # Same interpolation logic previously in git_branch_or_symbol:
 # repo/branch are omitted when they equal the directory name.

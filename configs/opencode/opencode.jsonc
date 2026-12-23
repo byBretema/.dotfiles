@@ -13,8 +13,13 @@
     "interval": "4 minutes",
     "duration": "30 minutes"
   },
+  // AGENTS.md (shared rules) loads on its own; the reply style is shared with Claude's output style
   "instructions": [
-    "~/.config/opencode/AGENTS.md"
+    "~/.dotfiles/configs/claude/output-styles/bretema-voice.md",
+    // The vault: memory shared with Claude
+    "~/agents/AGENTS.md",
+    "~/agents/index.md",
+    "~/agents/me.md"
   ],
   //--------------------------------------------------------------------------------
   // REFERENCES
@@ -34,7 +39,7 @@
     },
     "ag": {
       "path": "~/agents",
-      "description": "Agents library"
+      "description": "Vault: memory shared by every agent"
     }
   },
   //--------------------------------------------------------------------------------

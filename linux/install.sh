@@ -16,6 +16,29 @@ mkdir -p "${HOME_CONFIG}"
 git_dir=$(git -C "$script_path" rev-parse --absolute-git-dir 2>/dev/null)
 attributes_file="${git_dir:+${git_dir}/info/attributes}"
 
+# Registers a clean filter: add_filter NAME PATH CLEAN_CMD (PATH relative to the repo root).
+# Clean filters only change what gets committed; the working file keeps machine-local values.
+add_filter() {
+    [[ -n "$git_dir" ]] || { log_warn "Not a git repository - filter $1 NOT registered"; return 1; }
+    local attribute="$2 filter=$1"
+    mkdir -p "$(dirname "$attributes_file")"
+    touch "$attributes_file"
+    grep -Fqx -- "$attribute" "$attributes_file" || printf '%s\n' "$attribute" >>"$attributes_file"
+    git -C "$script_path" config --local "filter.$1.clean" "$3"
+    git -C "$script_path" config --local "filter.$1.required" true
+}
+
+# Undoes add_filter: remove_filter NAME PATH
+remove_filter() {
+    [[ -n "$git_dir" ]] || return 0
+    local attribute="$2 filter=$1"
+    if [[ -f "$attributes_file" ]] && grep -qxF -- "$attribute" "$attributes_file"; then
+        grep -vxF -- "$attribute" "$attributes_file" >"${attributes_file}.tmp"
+        mv "${attributes_file}.tmp" "$attributes_file"
+    fi
+    git -C "$script_path" config --local --remove-section "filter.$1" 2>/dev/null || true
+}
+
 # --- Actions ------------------------------------------------------------------
 
 # Copy into a system path; skips when unchanged, keeps a numbered backup (file.~1~) otherwise
@@ -71,7 +94,7 @@ configs/helix/theme.toml                             .config/helix/themes/bretem
 configs/.gitconfig                                   .gitconfig
 configs/.gitignore                                   .gitignore
 configs/.gdbinit                                     .gdbinit
-configs/worktrunk.toml                               .config/worktrunk/config.toml
+configs/.clang-format                                .clang-format
 
 # Apps
 configs/flameshot.ini                                .config/flameshot/flameshot.ini
@@ -105,6 +128,7 @@ configs/qtcreator/themes/catppuccin_latte.xml        .config/QtProject/qtcreator
 
 # Claude Code
 configs/claude/CLAUDE.md                             .claude/CLAUDE.md
+configs/agent-rules.md                               .claude/AGENTS.md
 configs/claude/settings.json                         .claude/settings.json
 configs/claude/keybindings.json                      .claude/keybindings.json
 configs/claude/bin                                   .claude/bin
@@ -112,25 +136,22 @@ configs/claude/output-styles                         .claude/output-styles
 configs/claude/skills/gen-short-commit              .claude/skills/gen-short-commit
 configs/claude/skills/ticket                        .claude/skills/ticket
 configs/claude/skills/update-dashboard              .claude/skills/update-dashboard
+configs/claude/skills/vault                         .claude/skills/vault
 
 # Open Code
-configs/opencode/AGENTS.md                           .config/opencode/AGENTS.md
+configs/agent-rules.md                               .config/opencode/AGENTS.md
 configs/opencode/opencode.jsonc                      .config/opencode/opencode.jsonc
 configs/opencode/cli.json                            .config/opencode/cli.json
 configs/opencode/themes/catppuccin-transparent.json  .config/opencode/themes/catppuccin-transparent.json
 configs/opencode/commands                            .config/opencode/commands
 configs/opencode/agents                              .config/opencode/agents
-configs/opencode/skills                              .config/opencode/skills
 configs/opencode/plugins                             .config/opencode/plugins
 
-# Env vars
-linux/assets/env/10-shell.conf                       .config/environment.d/10-shell.conf
+# Env vars (session-wide only; shell vars live in linux/scripts/profile/exports)
 linux/assets/env/10-qt.conf                          .config/environment.d/10-qt.conf
 linux/assets/env/10-ssh.conf                         .config/environment.d/10-ssh.conf
 
 # Desktop
-linux/assets/autostart/gnome-keyring-secrets.desktop .config/autostart/gnome-keyring-secrets.desktop
-linux/assets/autostart/gnome-keyring-pkcs11.desktop  .config/autostart/gnome-keyring-pkcs11.desktop
 linux/assets/xdg-desktop-portal/portals.conf         .config/xdg-desktop-portal/portals.conf
 linux/assets/gtk/gtk-3.0/settings.ini                .config/gtk-3.0/settings.ini
 linux/assets/gtk/gtk-4.0/settings.ini                .config/gtk-4.0/settings.ini
@@ -139,6 +160,10 @@ linux/assets/gtk/gtk-4.0/settings.ini                .config/gtk-4.0/settings.in
 linux/assets/solaar/rules.yaml                       .config/solaar/rules.yaml
 linux/assets/solaar/config.yaml                      .config/solaar/config.yaml
 linux/assets/solaar/solaar.desktop                   .config/autostart/solaar.desktop
+
+# User services
+linux/assets/systemd/agents-sync.service             .config/systemd/user/agents-sync.service
+linux/assets/systemd/agents-sync.timer               .config/systemd/user/agents-sync.timer
 TABLE
 
     #... per-file so themes/queries installed by other means are kept
@@ -150,16 +175,24 @@ TABLE
     done
 
     # --- Extras ---
+    #... third-party code runs from these clones, so it stays on a reviewed commit; bump the sha by hand
+    pinned_clone() {
+        local url=$1 dir=$2 sha=$3 behind
+        [[ -d "$dir/.git" ]] || git clone -q "$url" "$dir" || return
+        git -C "$dir" fetch -q origin || { log_warn "$(basename "$dir"): fetch failed, keeping current checkout"; return; }
+        git -C "$dir" -c advice.detachedHead=false checkout -q "$sha" || return
+        behind=$(git -C "$dir" rev-list --count "$sha..origin/HEAD")
+        ((behind)) && log_warn "$(basename "$dir"): pin is $behind commits behind upstream ($url)"
+        return 0
+    }
+
     log_header "Setup - Extras"
 
     log_info "Tmux plugins"
-    [[ ! -d "${HOME_CONFIG}/tmux/plugins/tpm" ]] && { git clone "https://github.com/tmux-plugins/tpm" "${HOME_CONFIG}/tmux/plugins/tpm"; }
+    pinned_clone "https://github.com/tmux-plugins/tpm" "${HOME_CONFIG}/tmux/plugins/tpm" e261deb1b47614eed3400089ce7197dc68acc4eb
 
     log_info "GDB dashboard"
-    [[ ! -d "$HOME/.local/share/gdb-dashboard" ]] && { git clone "https://github.com/cyrus-and/gdb-dashboard" "$HOME/.local/share/gdb-dashboard"; }
-
-    log_info "Glow"
-    echo "style: \"${HOME_CONFIG}/glow/themes/catppuccin-mocha.json\"" >"${HOME_CONFIG}/glow/glow.yml"
+    pinned_clone "https://github.com/cyrus-and/gdb-dashboard" "$HOME/.local/share/gdb-dashboard" 7b9b1260a8b3e9dd57b6cbf302bdfba71cec4014
 
     log_info "Yazi packages"
     mkdir -p "${HOME_CONFIG}/yazi/flavors"
@@ -167,7 +200,8 @@ TABLE
     for pkg in flavors:catppuccin-mocha plugins:piper plugins:toggle-pane; do
         ya pkg add "yazi-rs/${pkg}" &>/dev/null || true
     done
-    ya pkg install
+    #... install prints a banner per package; keep its output only for errors
+    if ya_out=$(ya pkg install 2>&1); then ya pkg list; else log_warn "ya pkg install failed:"; echo "$ya_out"; fi
 
     log_info "Atuin"
     if is_cmd "atuin"; then
@@ -181,6 +215,10 @@ TABLE
     else
         log_warn "atuin not installed yet (run -i) — config linked, import skipped"
     fi
+
+    log_info "Agents sync"
+    systemctl --user daemon-reload
+    systemctl --user enable --now agents-sync.timer
 
     log_info "Claude Code MCP"
     #... user-scope MCP lives in ~/.claude.json (machine state), so it's registered, not linked
@@ -197,12 +235,13 @@ TABLE
     # --- GNOME ---
     log_header "Setup - Gnome fixes"
 
-    #... Unmask socket (was masked to /dev/null when using gcr-ssh-agent only)
+    #... Keyring: the socket starts the daemon (secrets + pkcs11) on demand and PAM unlocks it at
+    #... login, so no autostart entries. Unmask first: it was masked to /dev/null when using gcr-ssh-agent only.
     if [[ -L "${HOME}/.config/systemd/user/gnome-keyring-daemon.socket" ]]; then
         rm "${HOME}/.config/systemd/user/gnome-keyring-daemon.socket"
         systemctl --user daemon-reload 2>/dev/null || true
-        systemctl --user enable gnome-keyring-daemon.socket 2>/dev/null || true
     fi
+    systemctl --user enable gnome-keyring-daemon.socket
 
     #... SSH agent: 10-ssh.conf points SSH_AUTH_SOCK at gcr's socket, which only exists while this unit runs
     systemctl --user enable --now gcr-ssh-agent.socket
@@ -216,32 +255,31 @@ TABLE
     # --- Input Management ---
     log_header "Setup - Input management"
 
-    # Caps 2 Esc
+    # Caps: tap = Esc, hold = Ctrl
     # ! Symlinks could fail at boot-time so copy the files is the best approach here
-    log_info "Caps-2-Esc"
+    log_info "Caps-2-Esc (keyd)"
 
-    #... caps2esc config
-    service_config="/etc/udevmon.yaml"
-    sudo rm -rf "${service_config}"
-    sudo cp "$DOT_LINUX_ASSETS/caps2esc/udevmon.yaml" "${service_config}"
+    #... the interception-tools setup this replaced left a unit in /etc that outlives its package
+    if [[ -f /etc/systemd/system/udevmon.service ]]; then
+        sudo systemctl disable --now udevmon.service
+        sudo rm -f /etc/systemd/system/udevmon.service /etc/udevmon.yaml
+        sudo systemctl daemon-reload
+    fi
 
-    #... caps2esc service
-    service_file="/etc/systemd/system/udevmon.service"
-    sudo rm -rf "${service_file}"
-    sudo cp "$DOT_LINUX_ASSETS/caps2esc/udevmon.service" "${service_file}"
-    sudo chown root:root "${service_file}"
-    sudo chmod 644 "${service_file}"
-
-    #... caps2esc reload and enable
-    sudo systemctl daemon-reload
-    sudo systemctl enable udevmon.service
-    sudo systemctl start udevmon.service
+    if is_cmd "keyd"; then
+        sudo mkdir -p /etc/keyd
+        sys_copy "$DOT_LINUX_ASSETS/keyd/default.conf" /etc/keyd/default.conf
+        sudo systemctl enable --now keyd.service
+        #... applies config changes to the running daemon; a no-op restart would wait for a reboot
+        sudo keyd reload
+    else
+        log_warn "keyd not installed yet (run -i) — Caps-2-Esc skipped"
+    fi
 
     # drm-colortemp
     log_info "DRM ColorTemp"
-    drm_config="/etc/default/drm-colortemp.conf"
-    sudo mkdir -p "$(dirname "${drm_config}")"
-    sudo cp "$DOT_LINUX_ASSETS/drm-colortemp/drm-colortemp.conf" "${drm_config}"
+    sudo mkdir -p /etc/default
+    sys_copy "$DOT_LINUX_ASSETS/drm-colortemp/drm-colortemp.conf" /etc/default/drm-colortemp.conf
     sudo systemctl enable drm-colortemp.service
     sudo systemctl restart drm-colortemp.service
 
@@ -262,54 +300,55 @@ TABLE
     link "$DOT_LINUX_ASSETS/cosmic" "${HOME_CONFIG}/cosmic"
 }
 
+#... one listing per manager, not one query per line: ~300 'paru -Q' calls took minutes of silence
+# collect_packages LIST_FILE LIST_INSTALLED_CMD SANITIZE [INVERT]: missing packages, or installed ones with INVERT=1
 collect_packages() {
-    local list_file=$1 check_cmd=$2 sanitize=$3 invert=${4:-0}
-    local result=()
+    local list_file=$1 list_cmd=$2 sanitize=$3 invert=${4:-0}
+    local -A installed=()
+    local name line pkg result=()
 
+    while IFS= read -r name; do installed[$name]=1; done < <($list_cmd 2>/dev/null)
     while IFS= read -r line; do
         [[ $line != \#* ]] || continue
-        local pkg=${line//$sanitize/}
+        pkg=${line//$sanitize/}
         [[ -n $pkg ]] || continue
-        local status=0
-        eval "$check_cmd \"$pkg\"" &>/dev/null || status=$?
-        [[ $((status ^ invert)) -eq 1 ]] && result+=("$pkg")
+        [[ -n ${installed[$pkg]} ]] && ((invert)) && result+=("$pkg")
+        [[ -z ${installed[$pkg]} ]] && ((!invert)) && result+=("$pkg")
     done <"$list_file"
 
     echo "${result[@]}"
 }
 
-pnpm_installed() {
-    # 'pnpm list -g' exits 0 even when the package is missing, so match the name@version line
-    pnpm list -g "$1" 2>/dev/null | grep -qF "$1@"
-}
+pnpm_list() { pnpm list -g --depth=0 --parseable | sed -n 's|.*/node_modules/||p'; }
+flatpak_list() { flatpak list --columns=application; }
 
 install_packages() {
     log_header "Installing packages"
 
     log_header "-- Pacman"
-    _pkgs=($(collect_packages "$script_path/pacman_install.conf" "paru -Q" "[^a-zA-Z0-9_-]"))
+    _pkgs=($(collect_packages "$script_path/pacman_install.conf" "pacman -Qq" "[^a-zA-Z0-9_-]"))
     if ((${#_pkgs[@]})); then paru -S $paru_confirm --skipreview "${_pkgs[@]}"; fi
 
     log_header "-- Flatpak"
-    _pkgs=($(collect_packages "$script_path/flatpak_install.conf" "flatpak info" "[^a-zA-Z0-9._-]"))
+    _pkgs=($(collect_packages "$script_path/flatpak_install.conf" "flatpak_list" "[^a-zA-Z0-9._-]"))
     if ((${#_pkgs[@]})); then flatpak -y install --system flathub "${_pkgs[@]}"; fi
 
     log_header "-- Pnpm"
-    _pkgs=($(collect_packages "$script_path/pnpm_install.conf" "pnpm_installed" "[^a-zA-Z0-9@\/._-]"))
+    _pkgs=($(collect_packages "$script_path/pnpm_install.conf" "pnpm_list" "[^a-zA-Z0-9@\/._-]"))
     if ((${#_pkgs[@]})); then pnpm add -g "${_pkgs[@]}"; fi
 }
 
 remove_packages() {
     log_header "Removing packages"
 
-    _pkgs=($(collect_packages "$script_path/pacman_remove.conf" "paru -Q" "[^a-zA-Z0-9_-]" 1))
+    _pkgs=($(collect_packages "$script_path/pacman_remove.conf" "pacman -Qq" "[^a-zA-Z0-9_-]" 1))
     if ((${#_pkgs[@]})); then paru -Rns $paru_confirm "${_pkgs[@]}"; fi
 
-    _pkgs=($(collect_packages "$script_path/flatpak_remove.conf" "flatpak info" "[^a-zA-Z0-9._-]" 1))
+    _pkgs=($(collect_packages "$script_path/flatpak_remove.conf" "flatpak_list" "[^a-zA-Z0-9._-]" 1))
     if ((${#_pkgs[@]})); then flatpak -y uninstall "${_pkgs[@]}"; fi
     flatpak uninstall --unused -y
 
-    _pkgs=($(collect_packages "$script_path/pnpm_remove.conf" "pnpm_installed" "[^a-zA-Z0-9@\/._-]" 1))
+    _pkgs=($(collect_packages "$script_path/pnpm_remove.conf" "pnpm_list" "[^a-zA-Z0-9@\/._-]" 1))
     if ((${#_pkgs[@]})); then pnpm remove -g "${_pkgs[@]}"; fi
 }
 
@@ -322,43 +361,17 @@ system_update() {
 configure_git_filters() {
     log_header "Configuring Git filters"
 
-    (
-        cd "$script_path"
+    #... Solaar: per-machine cookie and device unit ids (entries still match by model on a new machine)
+    add_filter solaar-ids linux/assets/solaar/config.yaml \
+        "sed -E '/^[[:space:]]*(_config_cookie|_unitId):/d'" || return
+    remove_filter solaar-cookie linux/assets/solaar/config.yaml
 
-        is_git || {
-            log_warn "Not inside a Git repository"
-            exit 1
-        }
+    #... COSMIC screenshot: keep the committed last_rectangle
+    local rectangle_command
+    printf -v rectangle_command 'python3 %q %%f' "${DOT_LINUX_ASSETS}/git_filters/cosmic_rectangle_clean.py"
+    add_filter cosmic-rectangle linux/assets/cosmic/com.system76.CosmicPortal/v1/screenshot "$rectangle_command"
 
-        # Attributes file
-        mkdir -p "$(dirname "$attributes_file")"
-        touch "$attributes_file"
-
-        # Solaar
-        (
-            attribute="linux/assets/solaar/config.yaml filter=solaar-cookie"
-
-            grep -Fqx -- "$attribute" "$attributes_file" || printf '%s\n' "$attribute" >>"$attributes_file"
-
-            git config --local filter.solaar-cookie.clean "sed '/^[[:space:]]*_config_cookie:/d'"
-            git config --local filter.solaar-cookie.required true
-        )
-
-        # Screenshot
-        (
-            attribute="linux/assets/cosmic/com.system76.CosmicPortal/v1/screenshot filter=cosmic-rectangle"
-
-            grep -Fqx -- "$attribute" "$attributes_file" || printf '%s\n' "$attribute" >>"$attributes_file"
-
-            helper="${DOT_LINUX_ASSETS}/git_filters/cosmic_rectangle_clean.py"
-            printf -v rectangle_command 'python3 %q %%f' "$helper"
-
-            git config --local filter.cosmic-rectangle.clean "$rectangle_command"
-            git config --local filter.cosmic-rectangle.required true
-        )
-
-        log_info "Git filters config done."
-    )
+    log_info "Git filters config done."
 }
 
 macbook_keyboard_setup() {
@@ -373,8 +386,8 @@ macbook_keyboard_setup() {
     log_header "MacBook keyboard - ${action}"
 
     local hw_model=$(cat /sys/class/dmi/id/product_name 2>/dev/null)
-    local xkb_file="${DOT_LINUX_ASSETS}/cosmic/com.system76.CosmicComp/v1/xkb_config"
-    local attribute="linux/assets/cosmic/com.system76.CosmicComp/v1/xkb_config filter=xkb-macbook"
+    local xkb_rel="linux/assets/cosmic/com.system76.CosmicComp/v1/xkb_config"
+    local xkb_file="${DOT_ROOT}/${xkb_rel}"
     local fn_param="/sys/module/hid_apple/parameters/swap_fn_leftctrl"
 
     if [[ "$action" == "enable" && "$hw_model" != *MacBook* && "$hw_model" != *Apple* ]]; then
@@ -388,7 +401,7 @@ macbook_keyboard_setup() {
 
         if [[ -e "$fn_param" ]]; then
             echo 1 | sudo tee "$fn_param" >/dev/null
-            sudo cp "$DOT_LINUX_ASSETS/modprobe/90-macbook-keyboard.conf" "/etc/modprobe.d/90-macbook-keyboard.conf"
+            sys_copy "$DOT_LINUX_ASSETS/modprobe/90-macbook-keyboard.conf" /etc/modprobe.d/90-macbook-keyboard.conf
             log_info "Fn/Ctrl swap enabled (hid_apple.swap_fn_leftctrl=1)"
         else
             log_warn "hid_apple.swap_fn_leftctrl not available - Fn/Ctrl swap skipped"
@@ -401,16 +414,8 @@ macbook_keyboard_setup() {
 
         #... Git filter : keep machine-local options out of commits
 
-        if git -C "$script_path" rev-parse --is-inside-work-tree &>/dev/null; then
-            mkdir -p "$(dirname "$attributes_file")"
-            touch "$attributes_file"
-            grep -Fqx -- "$attribute" "$attributes_file" || printf '%s\n' "$attribute" >>"$attributes_file"
-            git -C "$script_path" config --local filter.xkb-macbook.clean "sed -E 's|^[[:space:]]*options:.*|    options: None,|'"
-            git -C "$script_path" config --local filter.xkb-macbook.required true
+        add_filter xkb-macbook "$xkb_rel" "sed -E 's|^[[:space:]]*options:.*|    options: None,|'" &&
             log_info "Git filter xkb-macbook registered"
-        else
-            log_warn "Not a git repository - xkb-macbook filter NOT registered"
-        fi
 
         log_info "Done. Relogin to load new xkb options."
 
@@ -429,12 +434,7 @@ macbook_keyboard_setup() {
 
         #... Git filter removal
 
-        if [[ -f "$attributes_file" ]] && grep -qxF -- "$attribute" "$attributes_file"; then
-            grep -vxF -- "$attribute" "$attributes_file" >"${attributes_file}.tmp"
-            mv "${attributes_file}.tmp" "$attributes_file"
-        fi
-        git -C "$script_path" config --local --unset filter.xkb-macbook.clean 2>/dev/null || true
-        git -C "$script_path" config --local --unset filter.xkb-macbook.required 2>/dev/null || true
+        remove_filter xkb-macbook "$xkb_rel"
         log_info "Git filter xkb-macbook removed"
 
         log_info "Done. Relogin to load reverted xkb options."
@@ -469,7 +469,7 @@ Options:
   -h | --help              Show this message
 
  [*1]
-      - Solaar     : Do not sync config_cookie.
+      - Solaar     : Do not sync config_cookie and device unit ids.
       - Screenshot : Do not sync last_rectangle.
 
  [*2]

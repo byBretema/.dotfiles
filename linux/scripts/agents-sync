@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Sync the private ~/agents notes repo across machines (run by agents-sync.timer, or by hand).
+# Commits local edits, rebases on the remote and pushes. Never forces: on a conflict it
+# aborts the rebase, leaves the repo as it was and notifies, so it is resolved by hand.
+
+repo="${AGENTS_DIR:-$HOME/agents}"
+cd "$repo" 2>/dev/null || exit 0
+
+fail() {
+    echo "agents-sync: $1" >&2
+    command -v notify-send >/dev/null && notify-send -u critical "agents-sync" "$1"
+    exit 1
+}
+
+git rev-parse --verify -q HEAD >/dev/null || fail "$repo has no commits"
+[[ -d .git/rebase-merge || -d .git/rebase-apply || -f .git/MERGE_HEAD ]] && fail "rebase/merge in progress in $repo"
+
+git add -A
+if ! git diff --cached --quiet; then
+    command -v gitleaks >/dev/null || { git reset -q; fail "gitleaks not installed; nothing committed"; }
+    if ! gitleaks git --staged --no-banner -l error .; then
+        git reset -q
+        fail "gitleaks found a secret in staged changes; nothing committed"
+    fi
+    git commit -qm "sync: $(date '+%F %T')" || fail "commit failed"
+fi
+
+# Offline is normal: try again next run
+git fetch -q || exit 0
+if ! git rebase -q '@{u}'; then
+    git rebase --abort
+    fail "conflict with the remote; run 'git -C $repo pull --rebase' and resolve it"
+fi
+git push -q || fail "push failed"

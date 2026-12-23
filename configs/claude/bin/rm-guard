@@ -2,12 +2,13 @@
 # PreToolUse hook (Bash): steer deletes to ~/.claude/bin/trash.
 # A habit guard, not a sandbox: anything obfuscated enough gets through.
 
-command -v jq >/dev/null 2>&1 || exit 0
+command -v jq >/dev/null 2>&1 || { echo 'rm-guard: jq missing, cannot inspect the command; install jq' >&2; exit 2; }
 cmd=$(jq -r '.tool_input.command // empty')
 
-# rm at a command position: line start, after ; & | ( ` { ! $( or a keyword/wrapper (then, do, sudo, xargs -0, ...)
-pos='(^|[;&|(`{!]|\$\(|(^|[^[:alnum:]_-])(then|do|else|sudo|xargs|command|exec|env|nice|nohup|time)[[:space:]]+(-[^[:space:]]+[[:space:]]+)*)'
-del='[[:space:]]*((/usr)?/bin/)?(rm|unlink|shred)([[:space:]]|$)'
+# rm at a command position: line start, after ; & | ( ` { ! $( , a keyword/wrapper (then, do, sudo, xargs -0, ...),
+# find -exec/-execdir/-ok, or a quoted `sh -c "..."` body. \rm, "rm" and 'rm' skip aliases but still delete.
+pos='(^|[;&|(`{!]|\$\(|(^|[^[:alnum:]_-])(then|do|else|sudo|xargs|command|exec|env|nice|nohup|time|-exec|-execdir|-ok|-okdir)[[:space:]]+(-[^[:space:]]+[[:space:]]+)*|(^|[^[:alnum:]_-])(ba|z|da|fi)?sh[[:space:]]+-c[[:space:]]+)'
+del="[[:space:]]*[\\\\\"']*((/usr)?/bin/)?(rm|unlink|shred)[\"']?([[:space:]]|\$)"
 
 if printf '%s\n' "$cmd" | grep -qE "${pos}${del}" ||
     printf '%s\n' "$cmd" | grep -qE 'find[[:space:]].*-delete'; then

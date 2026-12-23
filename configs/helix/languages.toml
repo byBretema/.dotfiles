@@ -26,7 +26,7 @@ name = "python"
 auto-format = true
 scope = "source.python"
 language-servers = ["pyright", "ruff"]
-formatter = { command = "black", args = ["-", "--quiet", "--line-length=120"] }
+formatter = { command = "ruff", args = ["format", "--quiet", "--line-length=120", "-"] }
 
 [[language]]
 name = "rust"

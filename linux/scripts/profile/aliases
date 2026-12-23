@@ -37,8 +37,6 @@ alias clbot='pushd "$(mktemp -d -t clbot-XXXXXX)" && claude'
 # --- Langs ---
 
 alias py="python"
-# New px project in the cwd from the latest release: px-init [<name>] [-f] [-t 0.2.0] [--repo <url>] (-h)
-alias px-init='curl -fsSL https://github.com/byBretema/px/releases/latest/download/new.sh | sh -s --'
 
 # --- List ---
 
@@ -129,13 +127,13 @@ alias gwl='git worktree list'
 alias gwp='git worktree prune'
 alias gwr='git worktree remove'
 # GitHub (gh prefix)
-alias gha='gh run list --limit 3' # latest Actions runs, to watch one: ghw
+alias gha='gh run list --limit 3' # latest Actions runs, to watch an unfinished one: ghw
 
 # --- External agents ---
 
 alias ea='pushd $HOME/agents'
 alias eay='pushd $HOME/agents && y'
-alias easync='git -C "$HOME/agents" add -A && git -C "$HOME/agents" commit -m "-" || true; git -C "$HOME/agents" pull --rebase --autostash && git -C "$HOME/agents" push'
+alias easync='agents-sync' # also runs every 5 min (agents-sync.timer)
 alias eatree='t $HOME/agents'
 
 # --- Find / Pickers ---
@@ -154,8 +152,10 @@ alias omiy='omi && y'
 alias omid='pushd "$__DIR__omi/code/deploy_studio_engine"'
 alias omic='pushd "$__DIR__omi/code/studio_engine" && gws'
 
-alias omis="./scripts/danic/autobuild.sh"
-alias omib="./scripts/danic/autobuild.sh --build"
+# from the repo root, so a file at that path in some other cwd never runs
+# bash -c: fish rejects a command substitution in command position, and this file is shared
+alias omis='bash -c "exec \"\$(git rev-parse --show-toplevel)/scripts/danic/autobuild.sh\" \"\$@\"" omis'
+alias omib='omis --build'
 
 alias omi-wasm="omib --wasm"
 

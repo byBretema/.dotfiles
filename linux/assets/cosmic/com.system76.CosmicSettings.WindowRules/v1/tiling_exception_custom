@@ -14,4 +14,9 @@
     appid: "flameshot",
     title: "flameshot",
   ),
+  (
+    enabled: true,
+    appid: "^zen",
+    title: "^Extension: .*Bitwarden",
+  ),
 ]

@@ -1,0 +1,7 @@
+[Unit]
+Description=Sync the ~/agents notes repo
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.dotfiles/linux/scripts/agents-sync

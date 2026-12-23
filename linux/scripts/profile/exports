@@ -1,4 +1,13 @@
 
+export DOTFILES="$HOME/.dotfiles"
+export DOTFILES_SCRIPTS="$DOTFILES/linux/scripts"
+
+# PATH, applied by each shell rc; missing dirs are skipped there.
+# Front: own dirs, ahead of the system ones. Back: third-party bins, so a package
+# shipping its own `git` or `sudo` can't shadow /usr/bin.
+export _PATH_FRONT="$DOTFILES_SCRIPTS:$HOME/.local/bin"
+export _PATH_BACK="$HOME/.local/share/pnpm/bin:$HOME/.cargo/bin:$HOME/go/bin:$HOME/omi/scripts"
+
 export LANG="en_US.UTF-8"
 
 export LC_ALL="$LANG"
@@ -15,14 +24,8 @@ export LC_TELEPHONE="$LANG"
 export LC_MEASUREMENT="$LANG"
 export LC_IDENTIFICATION="$LANG"
 
-export MICRO_TRUECOLOR=1
-
 export GTK_IM_MODULE=simple
 # export GTK_THEME=Adwaita:dark
-
-export QT_QPA_PLATFORMTHEME=xdgdesktopportal
-
-export FZF_BASE="/usr/share/fzf"
 
 export FZF_DEFAULT_OPTS=" \
 --color=bg+:#313244,bg:#1E1E2E,spinner:#F5E0DC,hl:#F38BA8 \
@@ -37,10 +40,9 @@ export BAT_THEME="Catppuccin Mocha"
 export FZF_CTRL_T_OPTS="--walker-skip .git,node_modules,build,target,.cache --preview 'bat -n --color=always {}'"
 export FZF_ALT_C_OPTS="--walker-skip .git,node_modules,build,target,.cache"
 
-export GLOW_STYLE="$HOME/.config/glow/themes/catppuccin-mocha.json"
+# glow ignores GLAMOUR_STYLE (read by gh and other glamour apps), so both are set
 export GLAMOUR_STYLE="$HOME/.config/glow/themes/catppuccin-mocha.json"
-
-export DOTFILES="$HOME/.dotfiles"
+export GLOW_STYLE="$GLAMOUR_STYLE"
 
 export STARSHIP_CONFIG="$DOTFILES/configs/starship.toml"
 

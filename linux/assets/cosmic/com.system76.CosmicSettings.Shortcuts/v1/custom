@@ -211,7 +211,7 @@
             Shift,
         ],
         key: "s",
-    ): Spawn("/home/dac/.dotfiles/linux/scripts/screenrec"),
+    ): Spawn("screenrec"),
     (
         modifiers: [
             Super,

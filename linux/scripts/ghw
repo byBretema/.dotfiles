@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
-# Watch the latest Actions run of the repo (first one in gha), notify when it ends
+# Pick an unfinished Actions run of the repo (no menu if there is only one), watch it, notify when it ends
 source "${0%/*}/.bash_common"
 guard__is_git
 required_cmd "gh"
 
-id=$(gh run list --limit 1 --json databaseId --jq '.[0].databaseId') || exit 1
-[[ -n "${id}" ]] || error_exit "No runs in this repo"
+runs=$(gh run list --limit 50 --json databaseId,status,displayTitle,workflowName,headBranch \
+  --jq '.[] | select(.status != "completed") | "\(.databaseId)  \(.displayTitle) · \(.workflowName) · \(.headBranch)"') || exit 1
+[[ -n "${runs}" ]] || error_exit "No unfinished runs in this repo"
+run=$(choose_one -p "Watch run" <<< "${runs}") || exit
+id=${run%% *}
 
-trap 'exit 130' INT # Ctrl+C: no notification
-gh run watch "${id}" --interval 10 --exit-status
-code=$?
+# gh has no flag to hide annotations: cut from their header to the next redraw or the final line
+esc=$'\e'
+end="${esc}\[0;0H|${esc}\[\?1049l|completed with '"
+# GH_FORCE_TTY keeps colors and redraw in a pipe / sed ignores Ctrl+C so gh can restore the screen
+GH_FORCE_TTY=1 gh run watch "${id}" --interval 10 --exit-status |
+  (trap '' INT; exec sed -uE "/^${esc}\[[0-9;]*mANNOTATIONS/,/${end}/{/${end}/!d}")
+code=${PIPESTATUS[0]}
 
-# Ask for the result: a non-zero exit can also be a network error
-result=$(gh run view "${id}" --json conclusion,displayTitle,headBranch --jq '"\(.conclusion)\n\(.displayTitle) · \(.headBranch)"')
-conclusion=${result%%$'\n'*}
+# Ask for the result: a non-zero exit can also be a network error or Ctrl+C
+conclusion=$(gh run view "${id}" --json conclusion --jq '.conclusion') || conclusion=unknown
+[[ -n "${conclusion}" ]] || exit "${code}" # still running (Ctrl+C): no notification
 urgency=normal
 [[ "${conclusion}" == "success" ]] || urgency=critical
-notify-send -a ghw -u "${urgency}" "CI: ${conclusion:-unknown}" "${result#*$'\n'}"
+notify-send -a ghw -u "${urgency}" "CI: ${conclusion}" "${run#*  }"
 exit "${code}"

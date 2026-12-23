@@ -1,0 +1,7 @@
+{
+  "name": "Mocha quiet",
+  "base": "dark",
+  "overrides": {
+    "inactive": "#353543"
+  }
+}

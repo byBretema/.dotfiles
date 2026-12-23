@@ -2,12 +2,13 @@
 
 # --- Bash exclusive -----------------------------------------------------------
 
-# prepend to PATH only if missing (bash lacks fish_add_path / typeset -U dedupe)
-bash_add_path() {
-    case ":$PATH:" in
-    *":$1:"*) ;;
-    *) PATH="$1:$PATH" ;;
-    esac
+# _PATH_FRONT before PATH, _PATH_BACK after; skips missing dirs, keeps the first copy of each
+# (bash lacks fish_add_path / typeset -U)
+path_merge() {
+    local d front= back= IFS=:
+    for d in $_PATH_FRONT; do [[ -d $d ]] && front+="$d:"; done
+    for d in $_PATH_BACK; do [[ -d $d ]] && back+=":$d"; done
+    PATH=$(printf '%s' "$front$PATH$back" | awk -v RS=: -v ORS=: '!seen[$0]++' | sed 's/:$//')
 }
 
 export HISTTIMEFORMAT="%F %T "
@@ -22,14 +23,7 @@ set -o ignoreeof # Ctrl+D won't exit, needs 10 presses (parity: fish bind \cd)
 # --- Basics -------------------------------------------------------------------
 
 source "$HOME/.dotfiles/linux/scripts/profile/exports"
-export DOTFILES_SCRIPTS="$DOTFILES/linux/scripts"
-
-bash_add_path "$DOTFILES_SCRIPTS"
-bash_add_path "$HOME/.local/bin"
-bash_add_path "$HOME/.cargo/bin"
-bash_add_path "$HOME/Qt/Tools/QtCreator/bin"
-bash_add_path "$HOME/.local/share/pnpm/bin"
-bash_add_path "$HOME/go/bin"
+path_merge
 
 alias configreload='source "$HOME/.bashrc"'
 source "$DOTFILES_SCRIPTS/profile/functions"
@@ -104,15 +98,11 @@ fi
 
 # --- External -----------------------------------------------------------------
 
-bash_add_path "$HOME/omi/scripts"
-
 if [[ $- == *i* ]] && [ -x "/usr/bin/micromamba" ]; then
     export MAMBA_EXE="/usr/bin/micromamba"
     export MAMBA_ROOT_PREFIX="$HOME/.local/share/mamba"
     eval "$("$MAMBA_EXE" shell hook --shell bash --root-prefix "$MAMBA_ROOT_PREFIX")"
 fi
-
-if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init bash)"; fi
 
 # zoxide last: starship replaces PROMPT_COMMAND, which would drop the zoxide hook
 if [[ $- == *i* ]] && command -v zoxide >/dev/null 2>&1; then

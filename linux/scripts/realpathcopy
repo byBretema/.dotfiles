@@ -1,2 +1,3 @@
 #!/usr/bin/env bash
-realpath "$1" | wl-copy
+# -n: no trailing newline, like copyd (pbcopy trims it)
+realpath -- "$1" | wl-copy -n

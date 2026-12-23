@@ -5,7 +5,7 @@ description: Fill or update the cross-project Session Board (a db-backed artifac
 
 # Update the Session Board
 
-Board: https://claude.ai/artifact/EQoRoDqYwqZA5LiUdsCsAF. Read and write it only with the artifact database tools: `ArtifactData`, or the `mcp__claude-artifacts__db_*` tools where that one is missing (load either with ToolSearch `select:ArtifactData`). Follow the loaded tool's schema for argument names. Never republish the page for data changes.
+Board: the URL in `~/agents/board.url` (kept in the private agents repo, out of the public dotfiles). Read and write it only with the artifact database tools: `ArtifactData`, or the `mcp__claude-artifacts__db_*` tools where that one is missing (load either with ToolSearch `select:ArtifactData`). Follow the loaded tool's schema for argument names. Never republish the page for data changes.
 
 ## Data
 
@@ -17,7 +17,7 @@ Board: https://claude.ai/artifact/EQoRoDqYwqZA5LiUdsCsAF. Read and write it only
 ## Steps
 
 1. `list` `projects` and `tickets` (limit 1000). Pick the project whose `paths` holds a prefix of the working directory. If none matches, ask the user which project it is; for a new one, create `projects/<id>` with `paths` set.
-2. Fill mode (user asks to add this project's tasks, or the section is empty): gather tasks from this project's memory (`MEMORY.md` and linked files), task state files the memory names, open branches and worktrees (`git worktree list`, `git branch`), and tickets the user pasted. Add one ticket per task that is not on the board yet. Skip finished work (merged branches, done notes).
+2. Fill mode (user asks to add this project's tasks, or the section is empty): gather this project's open tasks from `~/agents/tasks/`, open branches and worktrees (`git worktree list`, `git branch`), and tickets the user pasted. Add one ticket per task that is not on the board yet. Skip finished work (merged branches, `~/agents/done/`). The vault task owns the status: if the two differ, ask before changing the vault from the board.
 3. Update mode (default): change only the tickets this session worked on or the user named: `status`, `goals[].done`, `next`, `gaps`, `updated`, `updatedBy`.
 4. Write all changes in one atomic call. Pin every write to an existing doc with the `version` from step 1. On a version conflict re-read that doc, merge, retry once.
 5. If the user asked for the update, report in one or two lines what was added or changed, with the board URL. Otherwise say nothing unless it failed.

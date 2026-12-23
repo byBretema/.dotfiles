@@ -3,16 +3,11 @@
 # --- Basics -------------------------------------------------------------------
 
 source "$HOME/.dotfiles/linux/scripts/profile/exports"
-export DOTFILES_SCRIPTS="$DOTFILES/linux/scripts"
 
-typeset -U PATH
 setopt pushd_silent # dir stack on pushd/popd stays quiet, like fish
-export PATH="$DOTFILES_SCRIPTS:$PATH"
-export PATH="$HOME/.local/bin:$PATH"
-export PATH="$HOME/.cargo/bin:$PATH"
-export PATH="$HOME/Qt/Tools/QtCreator/bin:$PATH"
-export PATH="$HOME/.local/share/pnpm/bin:$PATH"
-export PATH="$HOME/go/bin:$PATH"
+# _PATH_FRONT before PATH, _PATH_BACK after; (N/) drops missing dirs, -U keeps the first copy
+typeset -U path
+path=(${^${(s.:.)_PATH_FRONT}}(N/) $path ${^${(s.:.)_PATH_BACK}}(N/))
 
 alias configreload='source $HOME/.zshrc'
 source "$DOTFILES_SCRIPTS/profile/functions"
@@ -44,43 +39,38 @@ setopt IGNORE_EOF # Ctrl+D won't exit, needs 10 presses (parity: fish bind \cd)
 
 # --- Prompt -------------------------------------------------------------------
 
-[[ -o interactive ]] && eval "$(starship init zsh)"
+eval "$(starship init zsh)"
 
 # --- External -----------------------------------------------------------------
 
-export PATH="$HOME/omi/scripts:$PATH"
-
-if [[ -o interactive ]] && [ -x "/usr/bin/micromamba" ]; then
+if [ -x "/usr/bin/micromamba" ]; then
     export MAMBA_EXE="/usr/bin/micromamba"
     export MAMBA_ROOT_PREFIX="$HOME/.local/share/mamba"
     eval "$("$MAMBA_EXE" shell hook --shell zsh --root-prefix "$MAMBA_ROOT_PREFIX")"
 fi
 
-if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
-
 # --- Shell integrations -------------------------------------------------------
 
+# zsh reads .zshrc only in interactive shells, so no -o interactive guards here
 # completion system first (zsh-completions ships into site-functions, on fpath by default)
-[[ -o interactive ]] && { autoload -Uz compinit && compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"; }
+autoload -Uz compinit && compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
 
 # Tab-completion: case-insensitive + -/_ interchangeable (readline vars in bash, built-in in fish)
-[[ -o interactive ]] && zstyle ':completion:*' matcher-list 'm:{a-zA-Z-_}={A-Za-z_-}'
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z-_}={A-Za-z_-}'
 
-if [[ -o interactive ]]; then
-    # Interactive menu: immediate arrow-select list, grouped + colored (zsh builtins only)
-    zstyle ':completion:*' menu select
-    zstyle ':completion:*' group-name ''
-    zstyle ':completion:*' format ' -- %d --'
-    zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
-    setopt COMPLETE_IN_WORD ALWAYS_TO_END # complete from cursor inside word; cursor to end
-fi
+# Interactive menu: immediate arrow-select list, grouped + colored (zsh builtins only)
+zstyle ':completion:*' menu select
+zstyle ':completion:*' group-name ''
+zstyle ':completion:*' format ' -- %d --'
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+setopt COMPLETE_IN_WORD ALWAYS_TO_END # complete from cursor inside word; cursor to end
 
-[[ -o interactive ]] && command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"
+command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"
 [[ -r /usr/share/fzf/key-bindings.zsh ]] && source /usr/share/fzf/key-bindings.zsh
 [[ -r /usr/share/fzf/completion.zsh ]] && source /usr/share/fzf/completion.zsh
 
 # atuin AFTER fzf: Ctrl-R AND Up → atuin, same behaviour as bash/fish (no diffs)
-if [[ -o interactive ]] && command -v atuin >/dev/null 2>&1; then
+if command -v atuin >/dev/null 2>&1; then
     eval "$(atuin init zsh)"
     # Ctrl-P: atuin up-style search (emacs mode only — vi keymaps unused)
     bindkey '^P' atuin-up-search
@@ -106,8 +96,3 @@ fi
 export ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#6C7086" # catppuccin overlay0, fish-grey
 
 [[ -r /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] && source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-# history-substring-search still sourced (kept as fallback), but its ^[[A/^[[B
-# binds are gone: Up/Down = atuin for bash/zsh/fish parity
-[[ -r /usr/share/zsh-history-substring-search/zsh-history-substring-search.zsh ]] && {
-    source /usr/share/zsh-history-substring-search/zsh-history-substring-search.zsh
-}

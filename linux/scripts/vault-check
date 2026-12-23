@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Report stale or broken pages in the ~/agents vault; print nothing when it is clean.
+# --session (Claude's SessionStart hook): sync first, and report at most once a day.
+
+vault="${AGENTS_DIR:-$HOME/agents}"
+cd "$vault" 2>/dev/null && [[ -f index.md ]] || exit 0
+
+if [[ "$1" == "--session" ]]; then
+    systemctl --user start --no-block agents-sync.service 2>/dev/null
+    stamp="${XDG_CACHE_HOME:-$HOME/.cache}/vault-check"
+    [[ -n "$(find "$stamp" -mmin -1440 2>/dev/null)" ]] && exit 0
+    mkdir -p "${stamp%/*}" && touch "$stamp"
+fi
+
+prop() { sed -n '2,/^---$/s/^'"$1"': *//p' "$2" | tr -d '"'; }
+issues=()
+
+for f in tasks/*.md; do
+    [[ -f "$f" ]] || continue
+    status=$(prop status "$f") updated=$(prop updated "$f")
+    repo=$(prop repo "$f") branch=$(prop branch "$f") pr=$(prop pr "$f")
+
+    limit=90
+    [[ "$status" == active ]] && limit=30
+    if since=$(date -d "${updated:-none}" +%s 2>/dev/null); then
+        days=$(((EPOCHSECONDS - since) / 86400))
+        ((days > limit)) && issues+=("$f: $status, not checked for $days days")
+    else
+        issues+=("$f: no valid 'updated' date")
+    fi
+
+    # Other machines may not have every checkout: a missing repo is not an issue
+    repo="${repo/#\~/$HOME}"
+    if [[ -n "$branch" && -d "$repo" ]] && ! git -C "$repo" rev-parse -q --verify "$branch" >/dev/null; then
+        issues+=("$f: branch $branch is gone")
+    fi
+
+    if [[ "$pr" =~ ^([^#]+)#([0-9]+)$ ]] && command -v gh >/dev/null; then
+        state=$(timeout 5 gh pr view "${BASH_REMATCH[2]}" -R "${BASH_REMATCH[1]}" --json state --jq .state 2>/dev/null)
+        [[ "$state" == MERGED || "$state" == CLOSED ]] && issues+=("$f: PR $pr is ${state,,}")
+    fi
+done
+
+while IFS=: read -r page link; do
+    link="${link#](}" link="${link%)}" link="${link%%#*}"
+    [[ -z "$link" || "$link" =~ ^[a-z]+: ]] && continue
+    [[ -e "$(dirname "$page")/$link" ]] || issues+=("$page: dead link $link")
+done < <(grep -rnoHE '\]\([^) ]+\)' --include='*.md' . | sed -E 's|^\./||; s|:[0-9]+:|:|')
+
+for f in me.md projects/*.md topics/*.md tasks/*.md; do
+    [[ -f "$f" ]] && ! grep -qF "($f)" index.md && issues+=("$f: not in index.md")
+done
+
+((${#issues[@]})) || exit 0
+echo "Vault check (~/agents) found pages to review. Tell the user in one line, and offer the vault skill to fix them:"
+printf -- '- %s\n' "${issues[@]}"

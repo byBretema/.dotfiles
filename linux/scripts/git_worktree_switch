@@ -10,40 +10,43 @@ if ! is_git; then
     [[ -d "$dir/.git" ]] || [[ -f "$dir/.git" ]] && cd "$dir" && exec "$script_path/$script_name" "$@"
   done
 
-  tmpfile="$(mktemp -t "yazi-cwd.XXXXXX")"
-  command yazi "$@" --cwd-file="$tmpfile"
   # gws (shell function) cds into it; a script can't change the parent's cwd
-  if cwd="$(cat -- "$tmpfile")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
-      echo "$cwd" > "$target_file"
-  fi
-  rm -f -- "$tmpfile"
+  command yazi "$@" --cwd-file="$target_file"
 
   exit 0
 fi
 
 MAX_HEIGHT=12
 
-parent_dir=$(dirname "$(git rev-parse --show-toplevel)")
-
-entries=$(git worktree list | while read -r path _ rest; do
-  name=$(basename "$path")
-  mtime=$(stat -c %Y "$path" 2>/dev/null || echo 0)
-  case "$rest" in
-    *detached*) printf "%s\t%s\t[detached]\n" "$mtime" "$name" ;;
-    *)          printf "%s\t%s\n" "$mtime" "$name" ;;
-  esac
-done | sort -rn | cut -f2-)
-
-count=$(echo "$entries" | grep -c .)
-height=$(( (count < MAX_HEIGHT ? count : MAX_HEIGHT) + 4 ))
-
 git worktree prune
 
+# Label each worktree by its folder name (full path when two share a name), newest first
+declare -A path_of
+labels=$(
+  git worktree list --porcelain | awk -v RS= -F'\n' '{
+    path = substr($1, 10); det = ($0 ~ /\ndetached/) ? "[detached]" : ""
+    print path "\t" det
+  }' | while IFS=$'\t' read -r path det; do
+    printf '%s\t%s\t%s\n' "$(stat -c %Y "$path" 2>/dev/null || echo 0)" "$path" "$det"
+  done | sort -rn | cut -f2-
+)
+dupes=$(cut -f1 <<< "$labels" | xargs -rd'\n' -n1 basename | sort | uniq -d)
+
+entries=""
+while IFS=$'\t' read -r path det; do
+  [[ -n "$path" ]] || continue
+  name=$(basename "$path")
+  grep -qxF -- "$name" <<< "$dupes" && name="$path"
+  path_of[$name]="$path"
+  entries+="$name${det:+	$det}"$'\n'
+done <<< "$labels"
+
+count=$(grep -c . <<< "$entries")
+height=$(( (count < MAX_HEIGHT ? count : MAX_HEIGHT) + 4 ))
+
 echo
-selection=$(gum filter --height=$height --header="▌ git worktree switch" --placeholder="Choose a worktree..." <<< "$entries")
+selection=$(gum filter --height=$height --header="▌ git worktree switch" --placeholder="Choose a worktree..." <<< "${entries%$'\n'}")
 [[ -z "$selection" ]] && gum style "cancelled" && exit 1
 
-name=${selection%%$'\t'*}
-target="$parent_dir/$name"
-
+target=${path_of[${selection%%$'\t'*}]}
 [[ -d "$target" ]] && echo "$target" > "$target_file"

@@ -28,10 +28,12 @@ Verbs:
 EOF
 }
 
+# flags: paru; pacman_flags: pacman, which rejects paru-only flags like --skipreview
 flags=""
+pacman_flags=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
-    -y) flags="$flags --noconfirm" && shift ;;
+    -y) flags="$flags --noconfirm" && pacman_flags="$pacman_flags --noconfirm" && shift ;;
     -t) flags="$flags --skipreview" && shift ;;
     -h | --help) usage && exit 0 ;;
     *) break ;;
@@ -51,7 +53,7 @@ update) exec paru $flags -Syu ;;
 
 upgrade) paru $flags -Syu && flatpak update -y ;;
 
-remove) exec sudo pacman -Rsn "$@" ;;
+remove) exec sudo pacman -Rsn $pacman_flags "$@" ;;
 
 recent) expac --timefmt="%Y-%m-%d %T" "%l\t%n %v" | sort | tail -200 | nl ;;
 
@@ -75,15 +77,15 @@ dep-by) exec pactree -r "$@" ;;
 
 clean)
     case "${1:-}" in
-    cache) exec sudo pacman -Sc ;;
-    cache-all) exec sudo pacman -Scc ;;
+    cache) exec sudo pacman -Sc $pacman_flags ;;
+    cache-all) exec sudo pacman -Scc $pacman_flags ;;
     orphans)
         _orphans=$(pacman -Qdtq)
         if [[ -z "$_orphans" ]]; then
             echo "no orphans"
             exit 0
         fi
-        exec sudo pacman -Rns $_orphans
+        exec sudo pacman -Rns $pacman_flags $_orphans
         ;;
     esac
     echo "usage: pm clean cache | cache-all | orphans"

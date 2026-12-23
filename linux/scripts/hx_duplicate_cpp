@@ -19,40 +19,12 @@ new_file="$dir/$new_name.$ext"
 [[ -e "$new_file" ]] && { echo "hx_duplicate_cpp: '$new_file' already exists" >&2; exit 1; }
 cp "$filepath" "$new_file"
 
-# 2. Determine target extensions for the alternate file
-case "$ext" in
-    h|hh|hpp|hxx|cuh) targets=("cpp" "cc" "c" "cxx" "cu") ;;
-    c|cc|cpp|cxx|cu) targets=("h" "hpp" "hh" "hxx" "cuh") ;;
-    *) targets=() ;;
-esac
+# 2. Find the alternate file with hx_switch_cpp (it echoes its input when there is none)
+alt_file=$(hx_switch_cpp "$filepath")
+[[ "$alt_file" == "$filepath" ]] && alt_file=""
+alt_ext="${alt_file##*.}"
 
-# 3. Search for the alternate file in the project
-alt_file=""
-if [ ${#targets[@]} -gt 0 ]; then
-    root="$dir"
-    while [[ "$root" != "/" && "$root" != "." && ! -d "$root/.git" && ! -f "$root/CMakeLists.txt" && ! -f "$root/Makefile" ]]; do
-        root=$(dirname "$root")
-    done
-    [[ "$root" == "/" ]] && root="$dir"
-
-    for t in "${targets[@]}"; do
-        # Fast path: check same dir
-        if [[ -f "$dir/$old_name.$t" ]]; then
-            alt_file="$dir/$old_name.$t"
-            alt_ext="$t"
-            break
-        fi
-        # Deep path: check project tree
-        found=$(find "$root" -type f -name "$old_name.$t" -not -path '*/\.*' | head -n 1)
-        if [[ -n "$found" ]]; then
-            alt_file="$found"
-            alt_ext="$t"
-            break
-        fi
-    done
-fi
-
-# 4. If the alternate file exists, duplicate it too
+# 3. If the alternate file exists, duplicate it too
 if [[ -n "$alt_file" ]]; then
     alt_dir=$(dirname "$alt_file")
     new_alt_file="$alt_dir/$new_name.$alt_ext"
@@ -60,5 +32,5 @@ if [[ -n "$alt_file" ]]; then
     cp -n "$alt_file" "$new_alt_file"
 fi
 
-# 5. Print the newly created file so Helix can open it
+# 4. Print the newly created file so Helix can open it
 echo "$new_file"

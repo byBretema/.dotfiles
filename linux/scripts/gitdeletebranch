@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 source "${0%/*}/.bash_common"
-guard__is_git
 
 usage() {
     show_help <<EOF
@@ -26,7 +25,11 @@ while [[ "${#}" > 0 ]]; do
     esac
 done
 
-branches=$(git branch --format='%(refname:short)' | grep -vE '^(main|master|release)$')
+guard__is_git
+
+# The checked-out branch can't be deleted, so it isn't offered
+current=$(git branch --show-current)
+branches=$(git branch --format='%(refname:short)' | grep -vxE "main|master|release${current:+|$current}")
 [[ -z "$branches" ]] && gum style "no deletable branches" && exit 1
 
 count=$(echo "$branches" | grep -c .)
@@ -47,6 +50,7 @@ if gum confirm "Delete local branch $branch?"; then
   git branch $local_delete_flag "$branch"
 fi
 
-if gum confirm "Delete remote branch origin/$branch?"; then
+if git rev-parse --verify -q "refs/remotes/origin/$branch" >/dev/null &&
+  gum confirm "Delete remote branch origin/$branch?"; then
   git push origin --progress --delete "$branch"
 fi

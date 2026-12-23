@@ -37,9 +37,9 @@
       "Read(//**/*.pfx)"
     ],
     "ask": [
-      "Read(**/*.env)",
-      "Read(**/*.env.*)",
-      "Read(**/*.tfvars)",
+      "Read(//**/*.env)",
+      "Read(//**/*.env.*)",
+      "Read(//**/*.tfvars)",
       "Bash(sudo *)",
       "Bash(su *)",
       "Bash(rm *)",
@@ -54,7 +54,11 @@
       "Bash(pip *)",
       "Bash(poetry *)",
       "Edit(**/.github/workflows/**)",
-      "Edit(**/.gitlab-ci.yml)"
+      "Edit(**/.gitlab-ci.yml)",
+      "Edit(~/.dotfiles/configs/claude/settings.json)",
+      "Edit(~/.dotfiles/configs/claude/bin/**)",
+      "Edit(~/.claude/settings.json)",
+      "Edit(~/.claude/bin/**)"
     ],
     "defaultMode": "auto",
     "additionalDirectories": [
@@ -124,15 +128,7 @@
     "colorizer@synced": false,
     "cc-plugin-you-should-know@builtin": true
   },
-  "extraKnownMarketplaces": {
-    "better-claude": {
-      "source": {
-        "source": "github",
-        "repo": "midudev/better-claude"
-      }
-    }
-  },
-  "outputStyle": "terse",
+  "outputStyle": "bretema-voice",
   "feedbackDrafts": "notify",
   "modelSettings": {
     "claude-opus-5-5": {
@@ -149,7 +145,7 @@
   },
   "tui": "fullscreen",
   "timeFormat": "auto",
-  "theme": "auto",
+  "theme": "custom:colorizer:mocha-quiet",
   "editorMode": "normal",
   "remoteControlAtStartup": false,
   "agentPushNotifEnabled": true
