@@ -112,7 +112,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -x ~/.claude/bin/memory-audit ] || exit 0; exec ~/.claude/bin/memory-audit"
+            "command": "[ -x ~/.dotfiles/linux/scripts/vault-check ] || exit 0; exec ~/.dotfiles/linux/scripts/vault-check --session"
           }
         ]
       }
