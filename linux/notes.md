@@ -159,7 +159,7 @@ git -C ~/agents pull --rebase   # after a conflict notification
 
 ## CAPS LOCK — keyd
 
-Tap Caps Lock (under 100 ms) for Esc; hold it longer, or press another key with it, for Ctrl. Esc itself is unchanged. `keyd` (root service) applies it to every keyboard, below the compositor, so it works in TTYs too. Config: `/etc/keyd/default.conf`, copied by `install.sh -l` from `linux/assets/keyd/default.conf`.
+Tap Caps Lock (under 175 ms) for Esc; hold it longer, or press another key with it, for Ctrl. Esc itself is unchanged. `keyd` (root service) applies it to every keyboard, below the compositor, so it works in TTYs too. Config: `/etc/keyd/default.conf`, copied by `install.sh -l` from `linux/assets/keyd/default.conf`.
 
 ```shell
 sudo keyd reload           # apply config changes
