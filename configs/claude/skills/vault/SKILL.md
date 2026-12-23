@@ -14,7 +14,6 @@ Read `~/agents/AGENTS.md` first. It defines the layout, the properties and how t
 
 1. Check the result against reality: the PR state, whether the branch is merged, what the tests covered. If the work is not finished, say what is missing and stop.
 2. Follow "Close a task" in the vault rules. Write what the sources show; if they do not say how something ended, write that.
-3. If the Session Board has a ticket for it, update it with the `update-dashboard` skill.
 
 ## clean
 

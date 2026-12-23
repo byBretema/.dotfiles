@@ -329,7 +329,7 @@ if ($claude_bin -and -not $claude_bin.LinkType) {
 lns "$configs\claude\bin"              "$claude_dir\bin"
 lns "$configs\claude\output-styles"    "$claude_dir\output-styles"
 # One link per skill: ~/.claude/skills also holds account-synced skills
-foreach ($skill in "gen-short-commit", "ticket", "update-dashboard", "vault") {
+foreach ($skill in "gen-short-commit", "ticket", "vault") {
     lns "$configs\claude\skills\$skill" "$claude_dir\skills\$skill"
 }
 
