@@ -31,7 +31,8 @@ for f in tasks/*.md; do
 
     # Other machines may not have every checkout: a missing repo is not an issue
     repo="${repo/#\~/$HOME}"
-    if [[ -n "$branch" && -d "$repo" ]] && ! git -C "$repo" rev-parse -q --verify "$branch" >/dev/null; then
+    # `branch` can be a pattern (topic/*): one match is enough
+    if [[ -n "$branch" && -d "$repo" && -z "$(git -C "$repo" branch --list "$branch")" ]]; then
         issues+=("$f: branch $branch is gone")
     fi
 
