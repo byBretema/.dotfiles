@@ -22,7 +22,8 @@ prepend_rules = [
 
 [[plugin.prepend_previewers]]
 url = "*.md"
-run = 'piper -- glow -w=$w "$1"'
+# -s is needed: glow ignores GLOW_STYLE and glow.yml when its output is not a terminal
+run = 'piper -- glow -w=$w -s="$HOME/.config/glow/themes/catppuccin-mocha.json" "$1"'
 
 [preview]
 max_width = 3840

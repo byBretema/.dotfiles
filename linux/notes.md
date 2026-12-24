@@ -145,7 +145,7 @@ After adding or changing a filter, refresh the index: `git add --renormalize <fi
 
 ## AGENTS SYNC (~/agents)
 
-`agents-sync.timer` (user unit, every 5 min) runs `linux/scripts/agents-sync`: commit, gitleaks check, rebase on the remote, push. It never force-pushes; on a conflict it aborts the rebase and sends a notification. `easync` runs it by hand. `vault-check` lists stale tasks, merged PRs and dead links in the vault; Claude runs it once a day at session start.
+`agents-sync.timer` (user unit, every 2 min) runs `linux/scripts/agents-sync`: commit, gitleaks check, rebase on the remote, push. It never force-pushes; on a conflict it aborts the rebase and sends a notification. `aiVaultSync` runs it by hand. `vault-check` lists stale tasks, merged PRs and dead links in the vault; Claude runs it once a day at session start.
 
 ```shell
 systemctl --user list-timers agents-sync.timer
@@ -159,7 +159,7 @@ git -C ~/agents pull --rebase   # after a conflict notification
 
 ## CAPS LOCK — keyd
 
-Tap Caps Lock (under 175 ms) for Esc; hold it longer, or press another key with it, for Ctrl. Esc itself is unchanged. `keyd` (root service) applies it to every keyboard, below the compositor, so it works in TTYs too. Config: `/etc/keyd/default.conf`, copied by `install.sh -l` from `linux/assets/keyd/default.conf`.
+Tap Caps Lock (under 150 ms) for Esc; hold it longer, or press another key with it, for Ctrl. Esc itself is unchanged. `keyd` (root service) applies it to every keyboard, below the compositor, so it works in TTYs too. Config: `/etc/keyd/default.conf`, copied by `install.sh -l` from `linux/assets/keyd/default.conf`.
 
 ```shell
 sudo keyd reload           # apply config changes

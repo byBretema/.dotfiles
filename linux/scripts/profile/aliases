@@ -133,7 +133,7 @@ alias gha='gh run list --limit 3' # latest Actions runs, to watch an unfinished 
 
 alias ea='pushd $HOME/agents'
 alias eay='pushd $HOME/agents && y'
-alias easync='agents-sync' # also runs every 5 min (agents-sync.timer)
+alias aiVaultSync='agents-sync' # also runs every 2 min (agents-sync.timer)
 alias eatree='t $HOME/agents'
 
 # --- Find / Pickers ---

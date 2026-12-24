@@ -1,9 +1,9 @@
 [Unit]
-Description=Sync the ~/agents notes repo every 5 minutes
+Description=Sync the ~/agents notes repo every 2 minutes
 
 [Timer]
 OnBootSec=1min
-OnUnitActiveSec=5min
+OnUnitActiveSec=2min
 Persistent=true
 
 [Install]
