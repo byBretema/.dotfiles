@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-source "${0%/*}/.bash_common"
+source "${0%/*}/common.bash"
 
 if pidof pacman > /dev/null; then
     log_error "pacman is running, aborting"

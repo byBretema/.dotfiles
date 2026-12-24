@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pick an unfinished Actions run of the repo (no menu if there is only one), watch it, notify when it ends
-source "${0%/*}/.bash_common"
+source "${0%/*}/common.bash"
 guard__is_git
 required_cmd "gh"
 

@@ -27,7 +27,7 @@ $dot_win = Split-Path ((Get-Item $PSCommandPath).Target ?? $PSCommandPath)
 # Built-in aliases win over functions, so drop them first
 Remove-Item Alias:ls -Force -ErrorAction SilentlyContinue
 
-# Same flags as linux/scripts/profile/aliases
+# Same flags as configs/shell/aliases
 function l    { eza -a --icons auto --git -s type --hyperlink auto $args }
 function ls   { l $args }
 function ll   { l -l --no-user $args }
@@ -51,7 +51,7 @@ function trash([string]$path) {
 ###############################################################################
 # Prompt: Starship
 
-# Read from the repo, like STARSHIP_CONFIG in linux/scripts/profile/exports
+# Read from the repo, like STARSHIP_CONFIG in configs/shell/exports
 $env:STARSHIP_CONFIG = (Resolve-Path "$dot_win\..\configs\starship.toml").Path
 $env:EDITOR = "hx"
 

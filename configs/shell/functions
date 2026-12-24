@@ -1,4 +1,4 @@
-# Shared bash/zsh functions (fish has its own copies in .fishrc)
+# Shared bash/zsh functions (fish has its own copies in configs/shell/config.fish)
 
 # cd into the dir a helper script left in a target file (scripts can't cd the parent shell)
 # (per-user runtime dir: a fixed /tmp file could be planted by another user)

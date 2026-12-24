@@ -85,7 +85,7 @@ for src in "${srcs[@]}"; do
 	fi
 
 	# Drop frames inside any black section and renumber timestamps so the kept
-	# parts join without gaps. Re-encodes with the same settings as vhs2mp4.
+	# parts join without gaps. Re-encodes with the same settings as video_vhs2mp4.
 	drop=$(awk '{ printf "%sbetween(t,%s,%s)", (NR > 1 ? "+" : ""), $1, $2 }' <<<"$black")
 	ffmpeg -nostdin -hide_banner -y -i "$src" -map 0:v:0 -map '0:a?' \
 		-vf "select='not($drop)',setpts=N/FRAME_RATE/TB" \

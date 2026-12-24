@@ -2,7 +2,7 @@
 
 # --- Basics -------------------------------------------------------------------
 
-source "$HOME/.dotfiles/linux/scripts/profile/exports"
+source "$HOME/.dotfiles/configs/shell/exports"
 
 # -P: session-only; without it fish_add_path persists into the universal fish_user_paths,
 # which drifted between sessions (/usr/bin ended up ahead of ~/.local/bin).
@@ -13,8 +13,11 @@ set -qU fish_user_paths; and set -Ue fish_user_paths
 fish_add_path -Pm (string split : -- $_PATH_FRONT)
 fish_add_path -Pma (string split : -- $_PATH_BACK)
 
+# Scripts and `fish -c` only need the environment. return, not exit: exit would end the shell.
+status is-interactive; or return
+
 alias configreload='source $HOME/.config/fish/config.fish'
-source "$DOTFILES_SCRIPTS/profile/aliases"
+source "$DOTFILES/configs/shell/aliases"
 alias fuuuck='set cmd (history search --max 1); and gum confirm --default=false "Re-run as SUDO: $cmd"; and eval sudo $cmd'
 
 # --- Functions ----------------------------------------------------------------
@@ -66,28 +69,15 @@ bind \cd delete-char
 
 # --- Prompt -------------------------------------------------------------------
 
-if status is-interactive
-    starship init fish | source
-end
+starship init fish | source
 
 # --- External -----------------------------------------------------------------
 
-if status is-interactive; and test -x /usr/bin/micromamba
-    set -gx MAMBA_EXE /usr/bin/micromamba
-    set -gx MAMBA_ROOT_PREFIX "$HOME/.local/share/mamba"
-    $MAMBA_EXE shell hook --shell fish --root-prefix $MAMBA_ROOT_PREFIX | source
-end
-
-if status is-interactive; and type -q zoxide
-    zoxide init fish | source
-end
-
-if status is-interactive; and type -q fzf_key_bindings
-    fzf_key_bindings
-end
+type -q zoxide; and zoxide init fish | source
+type -q fzf_key_bindings; and fzf_key_bindings
 
 # atuin AFTER fzf: fzf keeps Ctrl-T/Alt-C, atuin takes Ctrl-R
-if status is-interactive; and type -q atuin
+if type -q atuin
     atuin init fish | source
     # Ctrl-P: same as atuin's up-arrow search (cwd-scoped)
     bind \cp _atuin_bind_up

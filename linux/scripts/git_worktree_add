@@ -7,7 +7,7 @@
 target_file="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR not set}/git_worktree_add_target"
 rm -f "$target_file"
 
-source "${0%/*}/.bash_common"
+source "${0%/*}/common.bash"
 if ! is_git; then
   for dir in main master dev; do
     [[ -d "$dir/.git" ]] || [[ -f "$dir/.git" ]] && cd "$dir" && exec "$script_path/$script_name" "$@"

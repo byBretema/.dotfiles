@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-source "${0%/*}/.bash_common"
+source "${0%/*}/common.bash"
 
 OPTIONS=(
   "WORK"

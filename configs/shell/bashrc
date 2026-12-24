@@ -22,12 +22,12 @@ set -o ignoreeof # Ctrl+D won't exit, needs 10 presses (parity: fish bind \cd)
 
 # --- Basics -------------------------------------------------------------------
 
-source "$HOME/.dotfiles/linux/scripts/profile/exports"
+source "$HOME/.dotfiles/configs/shell/exports"
 path_merge
 
 alias configreload='source "$HOME/.bashrc"'
-source "$DOTFILES_SCRIPTS/profile/functions"
-source "$DOTFILES_SCRIPTS/profile/aliases"
+source "$DOTFILES/configs/shell/functions"
+source "$DOTFILES/configs/shell/aliases"
 alias fuuuck='cmd=$(fc -ln -1); gum confirm --default=false "Re-run as SUDO: $cmd" && eval sudo "$cmd"'
 
 # --- Integrations -------------------------------------------------------------
@@ -94,14 +94,6 @@ fi
 
 if [[ $- == *i* ]]; then
     eval "$(starship init bash)"
-fi
-
-# --- External -----------------------------------------------------------------
-
-if [[ $- == *i* ]] && [ -x "/usr/bin/micromamba" ]; then
-    export MAMBA_EXE="/usr/bin/micromamba"
-    export MAMBA_ROOT_PREFIX="$HOME/.local/share/mamba"
-    eval "$("$MAMBA_EXE" shell hook --shell bash --root-prefix "$MAMBA_ROOT_PREFIX")"
 fi
 
 # zoxide last: starship replaces PROMPT_COMMAND, which would drop the zoxide hook

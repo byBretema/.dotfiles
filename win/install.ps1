@@ -280,8 +280,8 @@ print_title "Symbolic Links"
 $configs = "$script_root\..\configs"
 
 # Git Config
-lns "$configs\.gitconfig" "${home}\.gitconfig"
-lns "$configs\.gitignore" "${home}\.gitignore"
+lns "$configs\git\gitconfig" "${home}\.gitconfig"
+lns "$configs\git\gitignore" "${home}\.gitignore"
 
 # Starship Prompt: profile.ps1 points STARSHIP_CONFIG at the repo; custom.git_info_win runs this copy
 lns "$script_root\..\linux\scripts\git_info" "${home}\.config\starship\git_info"
@@ -293,7 +293,6 @@ lns "$configs\alacritty.toml" "${env:APPDATA}\alacritty\alacritty.toml"
 $helix_dir = "${env:APPDATA}\helix"
 lns "$configs\helix\config.toml"     "$helix_dir\config.toml"
 lns "$configs\helix\languages.toml"  "$helix_dir\languages.toml"
-lns "$configs\helix\theme.toml"      "$helix_dir\themes\bretema.toml"
 foreach ($theme in (Get-ChildItem "$configs\helix\themes\*.toml")) {
     lns $theme.FullName "$helix_dir\themes\$($theme.Name)"
 }
@@ -314,7 +313,7 @@ foreach ($xml in (Get-ChildItem "$configs\qtcreator\themes\*.xml")) {
 }
 
 # Clang Format
-lns "$configs\.clang-format" "${home}\.clang-format"
+lns "$configs\clang-format" "${home}\.clang-format"
 
 # Claude Code
 $claude_dir = "${home}\.claude"

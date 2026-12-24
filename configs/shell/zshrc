@@ -2,7 +2,7 @@
 
 # --- Basics -------------------------------------------------------------------
 
-source "$HOME/.dotfiles/linux/scripts/profile/exports"
+source "$HOME/.dotfiles/configs/shell/exports"
 
 setopt pushd_silent # dir stack on pushd/popd stays quiet, like fish
 # _PATH_FRONT before PATH, _PATH_BACK after; (N/) drops missing dirs, -U keeps the first copy
@@ -10,8 +10,8 @@ typeset -U path
 path=(${^${(s.:.)_PATH_FRONT}}(N/) $path ${^${(s.:.)_PATH_BACK}}(N/))
 
 alias configreload='source $HOME/.zshrc'
-source "$DOTFILES_SCRIPTS/profile/functions"
-source "$DOTFILES_SCRIPTS/profile/aliases"
+source "$DOTFILES/configs/shell/functions"
+source "$DOTFILES/configs/shell/aliases"
 alias fuuuck='cmd=$(fc -ln -1); gum confirm --default=false "Re-run as SUDO: $cmd" && eval sudo "$cmd"'
 
 # --- Functions ----------------------------------------------------------------
@@ -41,19 +41,15 @@ setopt IGNORE_EOF # Ctrl+D won't exit, needs 10 presses (parity: fish bind \cd)
 
 eval "$(starship init zsh)"
 
-# --- External -----------------------------------------------------------------
-
-if [ -x "/usr/bin/micromamba" ]; then
-    export MAMBA_EXE="/usr/bin/micromamba"
-    export MAMBA_ROOT_PREFIX="$HOME/.local/share/mamba"
-    eval "$("$MAMBA_EXE" shell hook --shell zsh --root-prefix "$MAMBA_ROOT_PREFIX")"
-fi
-
 # --- Shell integrations -------------------------------------------------------
 
 # zsh reads .zshrc only in interactive shells, so no -o interactive guards here
 # completion system first (zsh-completions ships into site-functions, on fpath by default)
-autoload -Uz compinit && compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
+# compinit does not create the folder; without it the dump is never saved and every start rebuilds it
+zcompdump="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
+[[ -d ${zcompdump:h} ]] || mkdir -p "${zcompdump:h}"
+autoload -Uz compinit && compinit -d "$zcompdump"
+unset zcompdump
 
 # Tab-completion: case-insensitive + -/_ interchangeable (readline vars in bash, built-in in fish)
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z-_}={A-Za-z_-}'

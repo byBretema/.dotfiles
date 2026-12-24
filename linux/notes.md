@@ -51,7 +51,7 @@ After switching to the monitor TTY, immediately switch back — the daemon appli
 
 ### Config
 
-`/etc/default/drm-colortemp.conf` (copied by `install.sh -l` from `linux/assets/drm-colortemp/drm-colortemp.conf`)
+`/etc/default/drm-colortemp.conf` (copied by `install.sh -s` from `linux/system/etc/default/drm-colortemp.conf`)
 
 | Key | Default | Description |
 |-----|---------|-------------|
@@ -63,14 +63,14 @@ After switching to the monitor TTY, immediately switch back — the daemon appli
 
 ## MX MASTER 3 — Solaar Setup
 
-After installing/running `install.sh -l`:
+After running `install.sh -l`:
 
 1. **Log out and back in** — Solaar autostarts via XDG desktop file
 2. **Open Solaar GUI** — find your MX Master 3, click the padlock icon to unlock diversion mode
 3. **Set "Mouse Gesture Button" → "Mouse Gestures"** — enables directional gesture events
 4. Verify rules.yaml is linked: `~/.config/solaar/rules.yaml`
 
-Solaar's `KeyPress` actions work on Wayland via uinput. The gesture rules live in `~/.config/solaar/rules.yaml` (symlinked to `linux/assets/solaar/rules.yaml`).
+Solaar's `KeyPress` actions work on Wayland via uinput. The gesture rules live in `~/.config/solaar/rules.yaml` (symlinked to `configs/solaar/rules.yaml`).
 
 `config.yaml` is linked too. The `solaar-ids` git filter (`install.sh --set-git-filters`) strips `_config_cookie` and `_unitId` from what git sees; Solaar still matches the device by model and writes the IDs back.
 
@@ -84,7 +84,7 @@ uv tool run cosmic-ext-window-helper state
 
 ## SSH_AUTH_SOCK not set
 
-`linux/assets/env/10-ssh.conf` sets `SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/gcr/ssh`, a socket that only exists while `gcr-ssh-agent.socket` is enabled. `install.sh -l` enables it; by hand:
+`configs/environment.d/10-ssh.conf` sets `SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/gcr/ssh`, a socket that only exists while `gcr-ssh-agent.socket` is enabled. `install.sh -s` enables it; by hand:
 
 ```shell
 systemctl --user enable --now gcr-ssh-agent.socket
@@ -112,9 +112,9 @@ List all skipped files: `git ls-files -v | grep ^S`
 
 After switching from GDM to `cosmic-greeter`, apps (Slack, etc.) prompt for the login keyring password unless `pam_gnome_keyring.so` is in the PAM stack of the session.
 
-### Current setup (`install.sh -l`)
+### Current setup (`install.sh -s`)
 
-- `cosmic-greeter` starts the user session through greetd with `Service=login`, so the PAM module goes in `/etc/pam.d/login` (copied from `linux/assets/pam/login` when the module is missing; numbered backup kept as `/etc/pam.d/login.~N~`). Test a TTY login before logging out.
+- `cosmic-greeter` starts the user session through greetd with `Service=login`, so the PAM module goes in `/etc/pam.d/login` (copied from `linux/system/etc/pam.d/login` when the module is missing; numbered backup kept as `/etc/pam.d/login.~N~`). Test a TTY login before logging out.
 - `gnome-keyring-daemon.socket` stays enabled. Older notes masked it; `install.sh` removes that mask. The socket starts the daemon with the `secrets` and `pkcs11` components, and PAM unlocks it through the control socket, so no autostart entries are needed (`systemctl --user status gnome-keyring-daemon.service` shows it).
 
 ### Verify module installed
@@ -129,7 +129,7 @@ ls /usr/lib/security/pam_gnome_keyring.so
 
 ## SHELL ENV & PATH
 
-- Shell variables live in `linux/scripts/profile/exports`, sourced by bash, zsh and fish.
+- Shell variables live in `configs/shell/exports`, sourced by bash, zsh and fish.
 - PATH entries are two lists there: `_PATH_FRONT` (before system folders) and `_PATH_BACK` (after). Each rc file only merges them; missing folders are skipped.
 - `~/.config/environment.d` holds only what the whole graphical session needs (`10-ssh.conf`, `10-qt.conf`). COSMIC inherits PATH from the fish login shell, so PATH changes need a relogin.
 
@@ -141,7 +141,7 @@ ls /usr/lib/security/pam_gnome_keyring.so
 - `cosmic-rectangle`: the last screenshot rectangle in COSMIC Portal.
 - `xkb-macbook`: only on the MacBook, hides its keyboard options.
 
-After adding or changing a filter, refresh the index: `git add --renormalize <file>`.
+Run it again when a filtered file moves. After adding or changing a filter, refresh the index: `git add --renormalize <file>`.
 
 ## AGENTS SYNC (~/agents)
 
@@ -155,11 +155,11 @@ git -C ~/agents pull --rebase   # after a conflict notification
 
 ## PINNED CLONES
 
-`install.sh` clones tpm and gdb-dashboard at a fixed commit and warns when upstream is ahead. To update, review upstream and bump the sha in `pinned_clone` calls.
+`install.sh -s` clones tpm and gdb-dashboard at a fixed commit and warns when upstream is ahead. To update, review upstream and bump the sha in the `pinned_clone` calls of `linux/install/setup.sh`.
 
 ## CAPS LOCK — keyd
 
-Tap Caps Lock (under 150 ms) for Esc; hold it longer, or press another key with it, for Ctrl. Esc itself is unchanged. `keyd` (root service) applies it to every keyboard, below the compositor, so it works in TTYs too. Config: `/etc/keyd/default.conf`, copied by `install.sh -l` from `linux/assets/keyd/default.conf`.
+Tap Caps Lock (under 150 ms) for Esc; hold it longer, or press another key with it, for Ctrl. Esc itself is unchanged. `keyd` (root service) applies it to every keyboard, below the compositor, so it works in TTYs too. Config: `/etc/keyd/default.conf`, copied by `install.sh -s` from `linux/system/etc/keyd/default.conf`.
 
 ```shell
 sudo keyd reload           # apply config changes
