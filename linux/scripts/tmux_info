@@ -17,9 +17,8 @@ suffix=""
 # Longest-prefix alias map: path:display, specific before generic
 ALIASES=(
     "$HOME/me:me"
-    "$HOME/agents:AI-Vault"
-    "$HOME/obsidian/bretema:vault"
-    "$HOME/obsidian:notes"
+    "$HOME/agents:brAIn"
+    "$HOME/obsidian/bretema:journal"
     "$HOME/poet:poet"
     "$HOME/.dotfiles:dots"
     "$HOME/omi/code/deploy_studio_engine:omi_deploy"
