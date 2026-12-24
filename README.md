@@ -2,6 +2,8 @@
 
 > dotfiles for Linux (CachyOS + Fish, Bash/Zsh kept in parity) and Windows (Pure PowerShell 7 + Strong Linux vibes)
 
+> **Machine set up before 2026-12-24?** Follow [MIGRATION.md](MIGRATION.md) when you pull.
+
 - Clone the repo into `~/.dotfiles` (keep `.git`: `--set-git-filters` needs it)
 - Read `linux/install.sh` carefully and adapt it to your needs
 
