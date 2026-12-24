@@ -136,6 +136,10 @@ alias eay='pushd $HOME/agents && y'
 alias aiVaultSync='agents-sync' # also runs every 2 min (agents-sync.timer)
 alias eatree='t $HOME/agents'
 
+# --- Journal ---
+
+alias jn='pushd $HOME/obsidian/bretema'
+
 # --- Find / Pickers ---
 
 alias ff='fd --hidden --no-ignore-vcs | rg -i'
